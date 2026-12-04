@@ -242,7 +242,9 @@ async function saveRk(){
 // Dortmunder-Felder: leer (null) und 0 werden getrennt gespeichert; 0 = Durchgang geworfen, 0 Punkte.
 const blLeer=v=>v==null||v==='',blVal=v=>v===''?null:Math.max(0,+v||0);
 const bsum=a=>(a||[]).reduce((s,v,i)=>s+(+v||0)*(i+1),0),n0=v=>(+v).toLocaleString('de-DE',{maximumFractionDigits:2});
-const bhead=(...x)=>'<tr class="hd"><th>Name</th>'+[1,2,3,4,5,6,7].map(i=>`<th>${i} <span class="mu">(×${i})</span></th>`).join('')+'<th>Summe</th>'+x.map(h=>`<th>${h}</th>`).join('')+'</tr>';
+// Kopfzeile Dortmunder; mx: in der Eingabe zweite Zeile mit der Höchstpunktzahl je Runde (DMAX, ohne Multiplikator).
+const bhd=(mx,x)=>'<tr class="hd"><th>Name</th>'+[1,2,3,4,5,6,7].map(i=>`<th>${i} <span class="mu">(×${i})</span>${mx?`<br><span class="mu">max. ${DMAX[i-1]}</span>`:''}</th>`).join('')+'<th>Summe</th>'+x.map(h=>`<th>${h}</th>`).join('')+'</tr>';
+const bhead=(...x)=>bhd(false,x),bheadDm=(...x)=>bhd(true,x);
 // Jahresergebnisse je Kegler aus dem Bereich Dortmunder (dtData in js/dortmunder.js): Jahr des Spieltags, sonst das aktuelle Jahr.
 // Gespeicherte Abende (und Excel-Daten), ohne einen gespeicherten Abend mit dem Datum des Entwurfs (sonst doppelt).
 const dtJahr=()=>+(S.date||'').slice(0,4)||new Date().getFullYear();
@@ -266,7 +268,7 @@ function dtMoeglich(a){
 function blatt(){
  const rows=byOrd(S.rows).filter(([r])=>r.c),AV=dtJahresSchnitt(),L='Aktueller Schnitt',LM='Mögliches Gesamtergebnis';
  $('#blatt').innerHTML='<h2 id="d-tab">Dortmunder</h2>'
- +(rows.length?`<div class="w"><table class="stack">${bhead(L,LM)}${rows.map(([r,i])=>{const a=S.blatt[r.name]||[];return`<tr><td>${esc(r.name)}${r.gast?' <span class="tag">Gast</span>':''}</td>${[0,1,2,3,4,5,6].map(k=>`<td data-l="${k+1} (×${k+1})"><input id="bl${i}_${k}" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" data-bl="1" data-i="${i}" data-k="${k}" value="${blLeer(a[k])?'':a[k]}" aria-label="${k+1} (×${k+1})"></td>`).join('')}<td class="cv" data-l="Summe"><b id="bs${i}">${n0(bsum(a))}</b></td><td class="ro" data-l="${L}" id="bav${i}">${dtAktSchnitt(r,AV)}</td><td class="ro" data-l="${LM}" id="bmx${i}">${dtMoeglich(a)}</td></tr>`}).join('')}</table></div>`:emptyCard('Noch niemand ausgewählt.','<button type="button" class="pri" data-step="vor">Zur Anwesenheit</button>'))
+ +(rows.length?`<div class="w"><table class="stack">${bheadDm(L,'Mögliches<br>Gesamtergebnis')}${rows.map(([r,i])=>{const a=S.blatt[r.name]||[];return`<tr><td>${esc(r.name)}${r.gast?' <span class="tag">Gast</span>':''}</td>${[0,1,2,3,4,5,6].map(k=>`<td data-l="${k+1} (×${k+1})"><input id="bl${i}_${k}" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" data-bl="1" data-i="${i}" data-k="${k}" value="${blLeer(a[k])?'':a[k]}" aria-label="${k+1} (×${k+1})"></td>`).join('')}<td class="cv" data-l="Summe"><b id="bs${i}">${n0(bsum(a))}</b></td><td class="ro" data-l="${L}" id="bav${i}">${dtAktSchnitt(r,AV)}</td><td class="ro" data-l="${LM}" id="bmx${i}">${dtMoeglich(a)}</td></tr>`}).join('')}</table></div>`:emptyCard('Noch niemand ausgewählt.','<button type="button" class="pri" data-step="vor">Zur Anwesenheit</button>'))
  +'<p class="note king" id="d-kon"'+(dkText()?'':' hidden')+'>'+icon('crown')+'<span id="dkm">'+dkText()+'</span></p>'+stepNav('dm')}
 const DK=KL.indexOf('Dortmunder'),PK=KL.indexOf('Pumpen - König'),TK=KL.indexOf('TBTBBTB');
 const dkText=()=>S.auto&&S.auto[DK]?`Dortmunder-König (automatisch in der Eingabe unter Könige eingetragen): ${esc(S.auto[DK])} – ${n0(S.koenige[DK].pt)} Punkte`:'';
