@@ -73,3 +73,9 @@ Einfach `index.html` im Browser öffnen oder einen statischen Server starten, zu
 - Fachliche Änderungen zuerst in `docs/anforderungen.md` festhalten.
 - Berechnungen liegen im Bereich `//CALC-START` bis `//CALC-END` in `js/app.js`. Dort nichts ändern, ohne die Anforderungen zu prüfen.
 - Speichern und Bearbeiten älterer Abende haben eine Kettenlogik (Reste und Konto). Die Bereiche `//EDIT-START` bis `//EDIT-END` nur mit Tests ändern.
+
+## Deploy und Cache (Hostinger)
+
+- `npm start` baut nach `dist/` (Vite). Dabei bekommt jedes `<script src="js/…">` in `index.html` den Inhalts-Hash als `?v=…`, damit Browser nach einem Deploy die neue Fassung laden.
+- `public/.htaccess` wird nach `dist/` kopiert und setzt die Cache-Regeln (HTML und JS: `no-cache`, gebaute CSS lange, Bilder/PDF eine Woche).
+- jsPDF (`js/vendor`) wird erst beim ersten Klick auf „PDF“ nachgeladen.

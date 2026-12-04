@@ -1,0 +1,23 @@
+# Cache-Regeln für Hostinger (Apache/LiteSpeed). Wird von Vite aus public/ nach dist/ kopiert.
+# index.html immer frisch prüfen: sie verweist auf die Skripte mit Versions-Hash (?v=…) und auf gehashte CSS-Dateien.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  # Skripte: bei jedem Aufruf kurz beim Server nachfragen (304, wenn unverändert) – so ist nach einem Deploy
+  # sofort die neue Fassung da, auch wenn ein CDN den Versions-Hash (?v=…) ignoriert.
+  <FilesMatch "\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  # Von Vite gebaute Styles tragen den Inhalts-Hash im Dateinamen (assets/index-….css): lange cachen.
+  <FilesMatch "^index-.*\.css$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # Bilder und Dokumente: eine Woche.
+  <FilesMatch "\.(jpg|jpeg|png|webp|svg|pdf)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml
+</IfModule>

@@ -25,4 +25,9 @@ function kkPdf(){
   styles:{...base.styles,minCellHeight:20},columnStyles:{0:{cellWidth:w[2]},1:{cellWidth:w[3]},2:{cellWidth:w[4],halign:'right'}}});
  doc.save('Kegeln'+(S.date?'_'+S.date:'')+'.pdf');ms('PDF wurde heruntergeladen.')}
 // closest: Der Klick trifft oft das Symbol im Knopf, nicht den Knopf selbst.
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#pdf-dl'))kkPdf()});
+// jsPDF (~400 KB) erst beim ersten Klick auf „PDF“ nachladen, nicht schon beim Seitenaufruf.
+let kkPdfLib=null;
+const kkLoad=src=>new Promise((ok,err)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>err(new Error(src));document.head.appendChild(s)});
+const kkPdfLoad=()=>kkPdfLib=kkPdfLib||(window.jspdf?Promise.resolve():kkLoad('js/vendor/jspdf.umd.min.js').then(()=>kkLoad('js/vendor/jspdf.plugin.autotable.min.js'))).catch(e=>{kkPdfLib=null;throw e});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pdf-dl');if(!b)return;
+ b.disabled=true;kkPdfLoad().then(kkPdf,()=>ms('PDF-Bibliothek konnte nicht geladen werden – bitte Verbindung prüfen.')).finally(()=>{b.disabled=false})});
