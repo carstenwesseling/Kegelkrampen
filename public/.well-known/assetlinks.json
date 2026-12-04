@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "de.kegelkrampen.app",
+      "sha256_cert_fingerprints": [
+        "9B:96:99:5E:5E:C7:9B:B0:DD:6F:C5:F9:3A:CF:36:DE:07:16:18:E0:68:71:B6:53:BE:B6:9C:90:F0:15:86:9C"
+      ]
+    }
+  }
+]

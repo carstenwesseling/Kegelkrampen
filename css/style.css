@@ -480,3 +480,12 @@ details{margin:8px 0}summary{cursor:pointer;min-height:44px;display:flex;align-i
 .zg-f select{border-radius:var(--r-m)}
 .zg-f input#zg-p{letter-spacing:.35em}
 .zg-f .mu{margin:0;min-height:1.2em}
+
+/* Dortmunder-Zwischenstand (Eingabe) */
+#dmz h3{margin:24px 0 6px}
+#dmz>p{margin:0 0 10px}
+table.zw tr.out td{color:var(--mu,#777)}
+.zw-k{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.zw-k .ic{width:18px;height:18px}
+.zw-c{font-weight:600}
+table.zw th:nth-child(-n+2),table.zw td:nth-child(-n+2){text-align:left}

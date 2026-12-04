@@ -60,6 +60,8 @@ Stand: aus den bisherigen Absprachen übernommen. Die Liste ist der fachliche Be
 - Abend 12.12.2025 (fehlte in der Datenbank) steht in `js/abend-import-data.js` (aus „Kegeln_zahlen_2025.xls.xlsx“, Blatt „12.12.2026“ = 12.12.2025) und wird mit demselben Knopf angelegt. Die Reste passen zum 09.01.2026.
 - Historische Dortmunder 2013–2025: Werte aus „Dortmunder_2000-2025.xlsx“ (Spalte Q = Jahr, Spalten B–N = Abende des Jahres) stehen in `js/dortmunder-import-data.js` und kommen je Abend als Wert in Spalte 1 (×1) ins Dortmunder-Blatt (Summe = Wert). Die Zuordnung Spalte → Datum erfolgt über die Anwesenheit der Abende in der Datenbank. Nur Abende, die es in der Datenbank gibt; nur Personen, die an dem Abend anwesend waren; „x“ = kein Wert. Import per Knopf in der Historie (nur Besitzer, wiederholbar, überschreibt nichts). Der Dortmunder-König richtet sich nach den Excel-Werten: leer oder abweichend (13.09.2013, 25.03.2016, 14.06.2024) wird angepasst.
 
+- Unter der Tabelle steht der „Zwischenstand“ (live): Rangliste nach aktueller Summe mit Platz, Summe und möglichem Gesamtergebnis. Spalte „Chance“: „führt“ (Krone) für die höchste Summe, „kann noch König werden“ für alle, deren mögliches Gesamtergebnis mindestens die höchste Summe erreicht (Gleichstand zählt wie beim Dortmunder-König), sonst „keine Chance mehr“. Darüber: „Noch im Rennen um den Dortmunder-König: x von y“. Sind alle Runden gespielt, heißt es „Alle Runden gespielt.“ und der Führende „Dortmunder-König“. Gäste zählen mit.
+
 ## König (Eingabe)
 
 - Eigener Schritt zwischen Berg & Tal und Abschluss. Tabelle im selben Aufbau und Design wie Dortmunder: je anwesender Person (inkl. Gäste) eine Zeile mit dem Namen und einer Eingabespalte „König“ (Ergebnis).
@@ -112,3 +114,9 @@ Stand: aus den bisherigen Absprachen übernommen. Die Liste ist der fachliche Be
 
 - Weitere ältere Tabellen (vor 2013) sollen später geliefert werden.
 - Testabend 13.11.2026 soll gelöscht werden.
+
+## App und Offline
+
+- Die Seite ist eine installierbare Web-App (`public/manifest.webmanifest`, Symbole in `public/icons/`) und als Android-App (Trusted Web Activity, `android/`, siehe `android/README.md`) verfügbar. Adresse: https://kegelkrampen.de.
+- Offline: Ein Service Worker (`public/sw.js`) legt die Seite beim ersten Aufruf im Zwischenspeicher ab; eigene Dateien werden immer zuerst aus dem Netz geholt (max. 4 Sekunden Wartezeit), sonst aus dem Zwischenspeicher. Firestore speichert gelesene Daten und noch nicht übertragene Änderungen im Browser (`enablePersistence`); ohne Netz wird direkt daraus gelesen.
+- Ohne Netz: Der Entwurf wird auf dem Gerät gespeichert und übertragen, sobald wieder Netz da ist (Anzeige oben: „Offline – auf dem Handy gespeichert …“, Hinweis beim Verlust und bei Rückkehr der Verbindung). „Abend speichern“ geht nur online. PIN-Mitglieder bleiben offline mit ihrer zuletzt bekannten Stufe angemeldet.
