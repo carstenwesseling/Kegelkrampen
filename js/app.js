@@ -162,7 +162,7 @@ const onIn=e=>{
  if(a=='rk'){RK[i][k]=k=='pt'?(t.value===''?null:+t.value):t.value;return}
  const v=t.dataset.e?eur(t.value):t.type=='number'?(t.value===''?0:+t.value):t.value;
  if(t.dataset.e&&e.type=='change')t.value=v?fx(v):'';
- if(a=='r')S.rows[i][k]=v;else if(a=='p'){if(!OWN)return;S.preise[k]=v}else if(a=='k')S.kasse[k]=v;else if(a=='d'){const y=dtJahr();S.date=v;if(dtJahr()!=y)blatt()}
+ if(a=='r')S.rows[i][k]=v;else if(a=='p'){if(!OWN)return;S.preise[k]=v}else if(a=='k')S.kasse[k]=v;else if(a=='d'){S.date=v;blatt()}
  else if(a=='kn')S.koenige[i].name=v;else if(a=='kp')S.koenige[i].pt=t.value===''?null:+t.value;
  if(a=='r'&&k=='e')autoKoenige();
  if(a=='k'&&k=='sonder')rundeTeilen();
@@ -170,7 +170,9 @@ const onIn=e=>{
 $('#edit').addEventListener('input',onIn);$('#edit').addEventListener('change',onIn);
 $('#blatt').addEventListener('input',e=>{const t=e.target;if(!t.dataset.bl)return;const r=S.rows[t.dataset.i];if(!r)return;
  const a=S.blatt[r.name]=S.blatt[r.name]||Array(7).fill(0);a[+t.dataset.k]=t.value===''?0:Math.max(0,+t.value||0);
- $('#bs'+t.dataset.i).textContent=n0(bsum(a));autoKoenige();draft()});
+ $('#bs'+t.dataset.i).textContent=n0(bsum(a));
+ const av=$('#bav'+t.dataset.i),mx=$('#bmx'+t.dataset.i);if(av)av.textContent=dtAktSchnitt(r,dtJahresSchnitt());if(mx)mx.textContent=dtMoeglich(a);
+ autoKoenige();draft()});
 const colNav=e=>{
  const t=e.target;if(!t.dataset||!(t.dataset.bl||t.dataset.bt||t.dataset.ko)||(e.key!=='Tab'&&e.key!=='Enter')||e.ctrlKey||e.altKey||e.metaKey)return;
  const box=t.closest('table'),sel='input[data-bl],input[data-bt],input[data-ko]';
@@ -236,19 +238,31 @@ async function saveRk(){
  try{await db.doc('state/config').set(clean({...CFG,rekorde:RK}))}catch(e){return m('Speichern fehlgeschlagen: '+(e.message||e.code))}
  CFG={...CFG,rekorde:clean(RK)};hist(HSEL);m('Rekorde gespeichert – sie stehen jetzt auch in der Historie.')}
 const bsum=a=>(a||[]).reduce((s,v,i)=>s+(+v||0)*(i+1),0),n0=v=>(+v).toLocaleString('de-DE',{maximumFractionDigits:2});
-const bhead=x=>'<tr class="hd"><th>Name</th>'+[1,2,3,4,5,6,7].map(i=>`<th>${i} <span class="mu">(×${i})</span></th>`).join('')+`<th>Summe</th>${x?`<th>${x}</th>`:''}</tr>`;
-// Jahresschnitt je Kegler aus dem Bereich Dortmunder (dtData in js/dortmunder.js): Jahr des Spieltags, sonst das aktuelle Jahr.
-// Nur gespeicherte Abende (und Excel-Daten) zählen; nicht editierbar. Gäste und Personen ohne Ergebnis im Jahr: leer.
+const bhead=(...x)=>'<tr class="hd"><th>Name</th>'+[1,2,3,4,5,6,7].map(i=>`<th>${i} <span class="mu">(×${i})</span></th>`).join('')+'<th>Summe</th>'+x.map(h=>`<th>${h}</th>`).join('')+'</tr>';
+// Jahresergebnisse je Kegler aus dem Bereich Dortmunder (dtData in js/dortmunder.js): Jahr des Spieltags, sonst das aktuelle Jahr.
+// Gespeicherte Abende (und Excel-Daten), ohne einen gespeicherten Abend mit dem Datum des Entwurfs (sonst doppelt).
 const dtJahr=()=>+(S.date||'').slice(0,4)||new Date().getFullYear();
 function dtJahresSchnitt(){
  if(typeof dtData!=='function')return{};
  const y=dtJahr(),m={};
- dtData().forEach(r=>{if(r.y==y){const a=m[r.n]=m[r.n]||[0,0];a[0]+=r.v;a[1]++}});
+ dtData().forEach(r=>{if(r.y==y&&!(S.date&&r.d==S.date)){const a=m[r.n]=m[r.n]||[0,0];a[0]+=r.v;a[1]++}});
  return m}
+// Höchstpunktzahl je Durchgang (Spalte 1–7, vor dem Multiplikator).
+const DMAX=[9,8,5,5,4,4,2];
+// „Aktueller Schnitt“: Jahresergebnisse plus die Summe des aktuellen Abends (zählt ab mehr als 0 Punkten). Gäste: leer.
+function dtAktSchnitt(r,AV){
+ if(r.gast)return'';
+ const v=AV[typeof dtName=='function'?dtName(r.name):r.name]||[0,0],s=bsum(S.blatt[r.name]),t=v[0]+(s>0?s:0),n=v[1]+(s>0?1:0);
+ return n?dtN1(t/n):''}
+// „Mögliches Gesamtergebnis“: aktuelle Summe plus Höchstpunktzahl × Spalte für jeden noch offenen Durchgang.
+// Offen = leer/0 und kein späterer Durchgang eingetragen (eine 0 vor einem eingetragenen Wert gilt als geworfen).
+function dtMoeglich(a){
+ a=a||[];let last=-1;for(let k=0;k<7;k++)if(+a[k]>0)last=k;
+ return n0(bsum(a)+DMAX.reduce((s,m,k)=>k>last?s+m*(k+1):s,0))}
 function blatt(){
- const rows=byOrd(S.rows).filter(([r])=>r.c),Y=dtJahr(),AV=dtJahresSchnitt(),L='Schnitt '+Y;
+ const rows=byOrd(S.rows).filter(([r])=>r.c),AV=dtJahresSchnitt(),L='Aktueller Schnitt',LM='Mögliches Gesamtergebnis';
  $('#blatt').innerHTML='<h2 id="d-tab">Dortmunder</h2>'
- +(rows.length?`<div class="w"><table class="stack">${bhead(L)}${rows.map(([r,i])=>{const a=S.blatt[r.name]||[];return`<tr><td>${esc(r.name)}${r.gast?' <span class="tag">Gast</span>':''}</td>${[0,1,2,3,4,5,6].map(k=>`<td data-l="${k+1} (×${k+1})"><input id="bl${i}_${k}" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" data-bl="1" data-i="${i}" data-k="${k}" value="${a[k]||''}" aria-label="${k+1} (×${k+1})"></td>`).join('')}<td class="cv" data-l="Summe"><b id="bs${i}">${n0(bsum(a))}</b></td>${(()=>{const v=!r.gast&&AV[typeof dtName=='function'?dtName(r.name):r.name];return`<td class="ro" data-l="${L}">${v?dtN1(v[0]/v[1]):''}</td>`})()}</tr>`}).join('')}</table></div>`:emptyCard('Noch niemand ausgewählt.','<button type="button" class="pri" data-step="vor">Zur Anwesenheit</button>'))
+ +(rows.length?`<div class="w"><table class="stack">${bhead(L,LM)}${rows.map(([r,i])=>{const a=S.blatt[r.name]||[];return`<tr><td>${esc(r.name)}${r.gast?' <span class="tag">Gast</span>':''}</td>${[0,1,2,3,4,5,6].map(k=>`<td data-l="${k+1} (×${k+1})"><input id="bl${i}_${k}" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" data-bl="1" data-i="${i}" data-k="${k}" value="${a[k]||''}" aria-label="${k+1} (×${k+1})"></td>`).join('')}<td class="cv" data-l="Summe"><b id="bs${i}">${n0(bsum(a))}</b></td><td class="ro" data-l="${L}" id="bav${i}">${dtAktSchnitt(r,AV)}</td><td class="ro" data-l="${LM}" id="bmx${i}">${dtMoeglich(a)}</td></tr>`}).join('')}</table></div>`:emptyCard('Noch niemand ausgewählt.','<button type="button" class="pri" data-step="vor">Zur Anwesenheit</button>'))
  +'<p class="note king" id="d-kon"'+(dkText()?'':' hidden')+'>'+icon('crown')+'<span id="dkm">'+dkText()+'</span></p>'+stepNav('dm')}
 const DK=KL.indexOf('Dortmunder'),PK=KL.indexOf('Pumpen - König'),TK=KL.indexOf('TBTBBTB');
 const dkText=()=>S.auto&&S.auto[DK]?`Dortmunder-König (automatisch in der Eingabe unter Könige eingetragen): ${esc(S.auto[DK])} – ${n0(S.koenige[DK].pt)} Punkte`:'';
