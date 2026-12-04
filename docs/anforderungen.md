@@ -51,8 +51,10 @@ Stand: aus den bisherigen Absprachen übernommen. Die Liste ist der fachliche Be
 
 - Eigener Tab. Teilnehmer aus der Eingabe, als Tabelle wie bei Berg und Tal: 7 Eingabespalten plus Summenspalte. Tab und Enter springen spaltenweise zum nächsten Feld.
 - Jeder Wert wird mit Multiplikator 1 bis 7 (links nach rechts) multipliziert und zur Summe addiert.
-- Ganz rechts steht als nicht editierbare Info „Schnitt <Jahr>“: der Jahresschnitt des anwesenden Mitglieds aus dem Bereich Dortmunder (Jahr des Spieltag-Datums, ohne Datum das aktuelle Jahr; gespeicherte Abende des Jahres, ohne den aktuellen Entwurf). Gäste und Mitglieder ohne Ergebnis im Jahr: leer. Die Spalte wird nicht mit dem Abend gespeichert und erscheint nicht in der Historie.
-- Werte und Summe werden mit dem Abend gespeichert und in der Historie angezeigt.
+- Rechts neben der Summe stehen zwei nicht editierbare Infospalten (werden nicht mit dem Abend gespeichert und erscheinen nicht in der Historie):
+  - „Aktueller Schnitt“: Schnitt des anwesenden Mitglieds aus allen Dortmunder-Ergebnissen des Jahres (Jahr des Spieltag-Datums, ohne Datum das aktuelle Jahr; gespeicherte Abende, ohne einen schon gespeicherten Abend mit demselben Datum) plus der Summe des aktuellen Abends, sobald diese größer als 0 ist. Rechnet beim Eintippen live mit. Gäste und Mitglieder ohne Ergebnis: leer.
+  - „Mögliches Gesamtergebnis“: aktuelle Summe plus für jeden noch offenen Durchgang die Höchstpunktzahl × Spalte. Höchstpunktzahl je Durchgang (Spalte 1–7): 9, 8, 5, 5, 4, 4, 2 (maximal 118 Punkte). Offen ist ein Durchgang, dessen Feld leer ist; eine eingetragene 0 gilt als geworfen. Für alle Anwesenden inkl. Gäste; rechnet live mit.
+- Werte und Summe werden mit dem Abend gespeichert und in der Historie angezeigt. Leere Felder und eingetragene 0 werden getrennt gespeichert (leer = `null`, im Entwurf wie im gespeicherten Abend); die Historie zeigt beides weiterhin leer an.
 - Der Teilnehmer mit der höchsten Summe wird automatisch als Dortmunder-König eingetragen.
 - Historie → Spieltage zeigt den Bereich „Dortmunder“ nur für Abende, deren Dortmunder über die Eingabe gespeichert wurde. Dortmunder aus dem Excel-Import (2013–2025, Abend 12.12.2025) stehen nur in der Auswertung; ändert man sie über „Bearbeiten“, erscheint der Bereich ebenfalls.
 - Abend 12.12.2025 (fehlte in der Datenbank) steht in `js/abend-import-data.js` (aus „Kegeln_zahlen_2025.xls.xlsx“, Blatt „12.12.2026“ = 12.12.2025) und wird mit demselben Knopf angelegt. Die Reste passen zum 09.01.2026.
