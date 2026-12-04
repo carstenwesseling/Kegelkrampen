@@ -18,7 +18,7 @@ const navh=()=>document.documentElement.style.setProperty('--navh',($('#navs').o
 const stepDone=k=>{const R=S.rows||[];
  if(k=='vor')return R.some(r=>r.c);
  if(k=='spiel')return R.some(r=>r.c&&'defghi'.split('').some(x=>+r[x]));
- if(k=='dm')return Object.values(S.blatt||{}).some(a=>(a||[]).some(Boolean));
+ if(k=='dm')return Object.values(S.blatt||{}).some(a=>(a||[]).some(v=>v!=null&&v!==''));
  if(k=='bt')return(S.bt||[]).some(q=>(q.v||[]).some(Boolean));
  if(k=='ko')return Object.values(S.kon||{}).some(v=>v!=null&&v!=='');
  return R.some(r=>+r.p)};
