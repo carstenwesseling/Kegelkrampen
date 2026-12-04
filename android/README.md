@@ -13,7 +13,7 @@ Die App ist eine **Trusted Web Activity (TWA)**: Sie öffnet https://kegelkrampe
 
 ## Bauen
 
-Voraussetzungen: JDK 17+, Android SDK (Plattform 35, Build-Tools 35).
+Voraussetzungen: JDK 17+, Android SDK (Plattform 36, Build-Tools 36). Mindestens Android 7.0 (API 24).
 
 1. `android/local.properties` mit `sdk.dir=/pfad/zum/android-sdk` anlegen (oder `ANDROID_HOME` setzen).
 2. `android/keystore.properties` nach dem Muster `keystore.properties.example` anlegen
