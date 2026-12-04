@@ -114,6 +114,8 @@ dialog::backdrop{background:#0008}
 .abr{display:flex;align-items:center;gap:12px;min-height:60px}
 .logo{width:44px;min-width:44px;height:44px;padding:0;border-radius:12px;background:var(--lime);border:0;color:#000;font:700 18px var(--f-d);letter-spacing:-.04em}
 .logo:hover{background:#e3fd73}
+.logo{display:inline-flex;align-items:center;justify-content:center}.logo svg{width:100%;height:100%;display:block}
+.logo:hover svg rect{fill:#e3fd73}
 .ptitle{flex:1;min-width:0;margin:0;font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none}
 .appbar nav.main{display:none}
 .acct{position:relative;width:44px;min-width:44px;padding:0;border-radius:50%;background:transparent;border-color:#ffffff59;color:#fff}
