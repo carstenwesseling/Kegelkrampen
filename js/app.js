@@ -36,6 +36,8 @@ function sync(){
  const old=S.rows||[];
  S.rows=[...MEM.liste.map(n=>old.find(r=>r.name==n&&!r.gast)||blank(n)),...old.filter(r=>r.gast&&r.name&&r.name!='Gast')];
  S.kasse=S.kasse||{};S.date=S.date||'';S.blatt=S.blatt||{};S.bt=S.bt||[];S.kon=S.kon||{};
+ // Entwürfe von vor der Trennung leer/0 (ohne S.blv) haben 0 für leere Dortmunder-Felder: einmalig 0 → leer.
+ if(!S.blv){Object.values(S.blatt).forEach(a=>Array.isArray(a)&&a.forEach((v,k)=>{if(!blLeer(v)&&!(+v))a[k]=null}));S.blv=1}
  S.rows.forEach(r=>{if(r.c&&r.ord==null)r.ord=S.seq=(S.seq||0)+1});
  S.koenige=KL.map((t,i)=>(S.koenige||[])[i]||{t,name:'',pt:null})}
 function V(){const L=HIST[0],q={};L&&L.rows.forEach(r=>q[r.name]=r.q);
