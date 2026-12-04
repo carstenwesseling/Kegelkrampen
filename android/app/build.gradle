@@ -9,12 +9,12 @@ def kkUrl = "https://${kkHost}/"
 
 android {
     namespace 'de.kegelkrampen.app'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'de.kegelkrampen.app'
-        minSdk 21
-        targetSdk 35
+        minSdk 24
+        targetSdk 36
         versionCode 1
         versionName '1.0'
         manifestPlaceholders = [hostName: kkHost, launchUrl: kkUrl]
