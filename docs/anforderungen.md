@@ -50,7 +50,7 @@ Stand: aus den bisherigen Absprachen übernommen. Die Liste ist der fachliche Be
 ## Dortmunder
 
 - Eigener Tab. Teilnehmer aus der Eingabe, als Tabelle wie bei Berg und Tal: 7 Eingabespalten plus Summenspalte. Tab und Enter springen spaltenweise zum nächsten Feld.
-- Jeder Wert wird mit Multiplikator 1 bis 7 (links nach rechts) multipliziert und zur Summe addiert.
+- Jeder Wert wird mit Multiplikator 1 bis 7 (links nach rechts) multipliziert und zur Summe addiert. In der Kopfzeile der Eingabe steht unter „n (×n)“ in einer zweiten Zeile die Höchstpunktzahl der Runde ohne Multiplikator („max. 9“, 8, 5, 5, 4, 4, 2); die Überschrift „Mögliches Gesamtergebnis“ ist zweizeilig.
 - Rechts neben der Summe stehen zwei nicht editierbare Infospalten (werden nicht mit dem Abend gespeichert und erscheinen nicht in der Historie):
   - „Aktueller Schnitt“: Schnitt des anwesenden Mitglieds aus allen Dortmunder-Ergebnissen des Jahres (Jahr des Spieltag-Datums, ohne Datum das aktuelle Jahr; gespeicherte Abende, ohne einen schon gespeicherten Abend mit demselben Datum) plus der Summe des aktuellen Abends, sobald diese größer als 0 ist. Rechnet beim Eintippen live mit. Gäste und Mitglieder ohne Ergebnis: leer.
   - „Mögliches Gesamtergebnis“: aktuelle Summe plus für jeden noch offenen Durchgang die Höchstpunktzahl × Spalte. Höchstpunktzahl je Durchgang (Spalte 1–7): 9, 8, 5, 5, 4, 4, 2 (maximal 118 Punkte). Offen ist ein Durchgang, dessen Feld leer ist; eine eingetragene 0 gilt als geworfen. Für alle Anwesenden inkl. Gäste; rechnet live mit.
