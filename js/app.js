@@ -171,7 +171,9 @@ const onIn=e=>{
  upd();draft()};
 $('#edit').addEventListener('input',onIn);$('#edit').addEventListener('change',onIn);
 $('#blatt').addEventListener('input',e=>{const t=e.target;if(!t.dataset.bl)return;const r=S.rows[t.dataset.i];if(!r)return;
- const a=S.blatt[r.name]=S.blatt[r.name]||Array(7).fill(null);a[+t.dataset.k]=blVal(t.value);
+ const k=+t.dataset.k,a=S.blatt[r.name]=S.blatt[r.name]||Array(7).fill(null);let v=blVal(t.value);
+ if(v!=null&&v>DMAX[k]){v=DMAX[k];t.value=v;toast(`Runde ${k+1}: höchstens ${v} Punkte.`)}
+ a[k]=v;
  $('#bs'+t.dataset.i).textContent=n0(bsum(a));
  const av=$('#bav'+t.dataset.i),mx=$('#bmx'+t.dataset.i);if(av)av.textContent=dtAktSchnitt(r,dtJahresSchnitt());if(mx)mx.textContent=dtMoeglich(a);
  autoKoenige();draft()});
@@ -268,7 +270,7 @@ function dtMoeglich(a){
 function blatt(){
  const rows=byOrd(S.rows).filter(([r])=>r.c),AV=dtJahresSchnitt(),L='Aktueller Schnitt',LM='Mögliches Gesamtergebnis';
  $('#blatt').innerHTML='<h2 id="d-tab">Dortmunder</h2>'
- +(rows.length?`<div class="w"><table class="stack">${bheadDm(L,'Mögliches<br>Gesamtergebnis')}${rows.map(([r,i])=>{const a=S.blatt[r.name]||[];return`<tr><td>${esc(r.name)}${r.gast?' <span class="tag">Gast</span>':''}</td>${[0,1,2,3,4,5,6].map(k=>`<td data-l="${k+1} (×${k+1})"><input id="bl${i}_${k}" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" data-bl="1" data-i="${i}" data-k="${k}" value="${blLeer(a[k])?'':a[k]}" aria-label="${k+1} (×${k+1})"></td>`).join('')}<td class="cv" data-l="Summe"><b id="bs${i}">${n0(bsum(a))}</b></td><td class="ro" data-l="${L}" id="bav${i}">${dtAktSchnitt(r,AV)}</td><td class="ro" data-l="${LM}" id="bmx${i}">${dtMoeglich(a)}</td></tr>`}).join('')}</table></div>`:emptyCard('Noch niemand ausgewählt.','<button type="button" class="pri" data-step="vor">Zur Anwesenheit</button>'))
+ +(rows.length?`<div class="w"><table class="stack">${bheadDm(L,'Mögliches<br>Gesamtergebnis')}${rows.map(([r,i])=>{const a=S.blatt[r.name]||[];return`<tr><td>${esc(r.name)}${r.gast?' <span class="tag">Gast</span>':''}</td>${[0,1,2,3,4,5,6].map(k=>`<td data-l="${k+1} (×${k+1})"><input id="bl${i}_${k}" type="number" min="0" max="${DMAX[k]}" step="any" inputmode="decimal" enterkeyhint="next" data-bl="1" data-i="${i}" data-k="${k}" value="${blLeer(a[k])?'':a[k]}" aria-label="${k+1} (×${k+1})"></td>`).join('')}<td class="cv" data-l="Summe"><b id="bs${i}">${n0(bsum(a))}</b></td><td class="ro" data-l="${L}" id="bav${i}">${dtAktSchnitt(r,AV)}</td><td class="ro" data-l="${LM}" id="bmx${i}">${dtMoeglich(a)}</td></tr>`}).join('')}</table></div>`:emptyCard('Noch niemand ausgewählt.','<button type="button" class="pri" data-step="vor">Zur Anwesenheit</button>'))
  +'<p class="note king" id="d-kon"'+(dkText()?'':' hidden')+'>'+icon('crown')+'<span id="dkm">'+dkText()+'</span></p>'+stepNav('dm')}
 const DK=KL.indexOf('Dortmunder'),PK=KL.indexOf('Pumpen - König'),TK=KL.indexOf('TBTBBTB');
 const dkText=()=>S.auto&&S.auto[DK]?`Dortmunder-König (automatisch in der Eingabe unter Könige eingetragen): ${esc(S.auto[DK])} – ${n0(S.koenige[DK].pt)} Punkte`:'';
