@@ -119,7 +119,8 @@ route();
  if(db){try{
   // Die Mitgliederliste (Namen für die Anmeldung) ist öffentlich; Spieltage, Entwurf und Einstellungen nur mit Zugang (VIEW).
   const none=Promise.resolve({docs:[],exists:false});
-  const [s,d,c,m]=await Promise.all([VIEW?db.collection('sessions').get():none,VIEW?db.doc('state/entwurf').get():none,VIEW?db.doc('state/config').get():none,db.doc('state/mitglieder').get()]);
+  const G=r=>typeof kkGet=='function'?kkGet(r):r.get();
+  const [s,d,c,m]=await Promise.all([VIEW?G(db.collection('sessions')):none,VIEW?G(db.doc('state/entwurf')):none,VIEW?G(db.doc('state/config')):none,G(db.doc('state/mitglieder'))]);
   HIST=s.docs.map(x=>clean(x.data())).sort((a,b)=>a.date<b.date?1:-1);
   if(c.exists)CFG=clean(c.data());RK=clean(CFG.rekorde||[]);
   if(m.exists)MEM={liste:[],gaeste:[],weitere:[],...clean(m.data())};
@@ -127,3 +128,9 @@ route();
   st(VIEW?HIST.length+' Spieltage in der Datenbank'+(OWN?' – angemeldet als Besitzer':EDT?' – angemeldet als Mitglied (darf speichern)':' – angemeldet als Mitglied (nur Lesen)'):'Nicht angemeldet')}catch(e){st('Datenbank-Fehler: '+(e.message||e.code));toast('Datenbank-Fehler: '+(e.message||e.code),'err')}}
  else st('Keine Datenbank verbunden – Eingaben werden nicht gespeichert.');
  LOADED=true;render();who();navLock();route();if(db)EDT?dstat('ok','Entwurf geladen'):dstat('off','Nur Ansicht – wird nicht gesichert')})();
+
+// Offline-Fähigkeit: Service Worker (sw.js, aus public/) hält die Seite im Zwischenspeicher, damit sie auch ohne Netz startet.
+if('serviceWorker' in navigator&&(location.protocol=='https:'||location.hostname=='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// Verbindung weg/zurück: Hinweis; die Datenbank überträgt zwischengespeicherte Änderungen selbst, sobald wieder Netz da ist.
+addEventListener('offline',()=>{toast('Keine Internetverbindung – Eingaben werden auf dem Handy gespeichert und später übertragen.','info');if(db&&EDT)dstat('wait','Offline – auf dem Handy gespeichert, wird übertragen, sobald Netz da ist')});
+addEventListener('online',()=>{toast('Wieder online – Änderungen werden übertragen.','info');if(db&&EDT&&LOADED)draft(1)});

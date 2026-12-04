@@ -1,0 +1,56 @@
+// Android-App Kegelkrampen: Trusted Web Activity (TWA). Die App öffnet https://kegelkrampen.de im Vollbild
+// über Chrome; Updates der Seite sind sofort in der App. Siehe android/README.md.
+plugins {
+    id 'com.android.application'
+}
+
+def kkHost = 'kegelkrampen.de'
+def kkUrl = "https://${kkHost}/"
+
+android {
+    namespace 'de.kegelkrampen.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'de.kegelkrampen.app'
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        manifestPlaceholders = [hostName: kkHost, launchUrl: kkUrl]
+        resValue 'string', 'app_name', 'Kegelkrampen'
+        resValue 'string', 'asset_statements',
+            "[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://${kkHost}\"}}]"
+    }
+
+    // Signierschlüssel liegt NICHT im Repository. Pfad und Passwörter kommen aus android/keystore.properties
+    // (siehe keystore.properties.example) oder aus Umgebungsvariablen.
+    def ks = new Properties()
+    def ksFile = rootProject.file('keystore.properties')
+    if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+    def ksPath = ks.getProperty('storeFile') ?: System.getenv('KK_KEYSTORE')
+    signingConfigs {
+        release {
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword ks.getProperty('storePassword') ?: System.getenv('KK_KEYSTORE_PASSWORD')
+                keyAlias ks.getProperty('keyAlias') ?: (System.getenv('KK_KEY_ALIAS') ?: 'kegelkrampen')
+                keyPassword ks.getProperty('keyPassword') ?: System.getenv('KK_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksPath) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

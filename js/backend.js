@@ -8,6 +8,15 @@ const fbAuth = firebase.auth();
 const fbDb = firebase.firestore();
 const fbStore = firebase.storage();
 
+// Offline: Firestore hält gelesene Daten und noch nicht übertragene Änderungen (Entwurf) im Browser
+// (IndexedDB). Ohne Netz liest die App aus diesem Speicher, Änderungen werden später übertragen.
+try { fbDb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+// Ohne Netz direkt aus dem lokalen Speicher lesen (sonst wartet Firestore erst auf eine Zeitüberschreitung).
+async function kkGet(ref) {
+  if (navigator.onLine) return ref.get();
+  try { return await ref.get({ source: "cache" }); } catch (e) { return ref.get(); }
+}
+
 
 // Erster Auth-Status abwarten, bevor die App fragt, ob jemand Besitzer ist.
 const kkAuthReady = new Promise(resolve => {
@@ -35,8 +44,10 @@ function kkMemberCheck() {
     kkMember = null;
     if (!u || !u.isAnonymous) return null;
     let d = null;
-    try { const s = await fbDb.doc("access/" + u.uid).get(); d = s.exists ? s.data() : null; } catch (e) { d = null; }
+    try { const s = await kkGet(fbDb.doc("access/" + u.uid)); d = s.exists ? s.data() : null; } catch (e) { d = null; }
     if (!d) return null;
+    // Ohne Netz den gespeicherten Zugang verwenden; die Stufe wird beim nächsten Online-Start erneuert.
+    if (!navigator.onLine) { kkMember = { name: d.name, level: d.level }; return kkMember; }
     for (const level of [d.level, ...kkLevels.filter(l => l !== d.level)]) {
       try { await fbDb.doc("access/" + u.uid).set({ name: d.name, pin: d.pin, level }); kkMember = { name: d.name, level }; return kkMember; } catch (e) {}
     }
@@ -58,7 +69,7 @@ const kkUser = {
     const u = fbAuth.currentUser;
     if (u && u.isAnonymous) { const m = await kkMemberCheck(); return !!(m && m.level === "speichern"); }
     if (!u || !u.emailVerified || !u.email) return false;
-    try { return (await fbDb.doc("editors/" + u.email.toLowerCase()).get()).exists; } catch (e) { return false; }
+    try { return (await kkGet(fbDb.doc("editors/" + u.email.toLowerCase()))).exists; } catch (e) { return false; }
   },
   // Mitglied mit gültigem PIN-Zugang (Stufe „lesen“ oder „speichern“).
   async isMember() { await kkAuthReady; return !!(await kkMemberCheck()); },

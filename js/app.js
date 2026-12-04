@@ -134,7 +134,7 @@ const st=t=>$('#st').textContent=t,ms=t=>toast(t);
 // Status des Entwurfs in der Kopfzeile der Eingabe (gespeichert / wird gespeichert / Fehler).
 const dstat=(s,t)=>{const e=$('#dstat');if(!e)return;e.dataset.s=s;e.innerHTML=(s=='ok'?icon('cloud'):s=='err'?icon('alert'):s=='off'?icon('user'):'<span class="spin" aria-hidden="true"></span>')+'<span>'+t+'</span>'};
 // Der Entwurf wird nur für Besitzer und Freigegebene gesichert (firestore.rules: state/entwurf). Alle anderen sehen die Eingabe nur zur Ansicht.
-function draft(now){clearTimeout(tm);if(!db)return dstat('err','Ohne Datenbank – nicht gesichert');if(!EDT)return dstat('off','Nur Ansicht – wird nicht gesichert');dstat('wait','Wird gesichert …');tm=setTimeout(()=>db.doc('state/entwurf').set(clean(S)).then(()=>{st('Entwurf gespeichert');dstat('ok','Entwurf gesichert '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}))}).catch(e=>{st('Entwurf konnte nicht gespeichert werden: '+(e.message||e.code));dstat('err','Entwurf nicht gesichert');toast('Entwurf konnte nicht gespeichert werden: '+(e.message||e.code),'err')}),now?0:800)}
+function draft(now){clearTimeout(tm);if(!db)return dstat('err','Ohne Datenbank – nicht gesichert');if(!EDT)return dstat('off','Nur Ansicht – wird nicht gesichert');dstat('wait',navigator.onLine?'Wird gesichert …':'Offline – auf dem Handy gespeichert, wird übertragen, sobald Netz da ist');tm=setTimeout(()=>db.doc('state/entwurf').set(clean(S)).then(()=>{st('Entwurf gespeichert');dstat('ok','Entwurf gesichert '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}))}).catch(e=>{st('Entwurf konnte nicht gespeichert werden: '+(e.message||e.code));dstat('err','Entwurf nicht gesichert');toast('Entwurf konnte nicht gespeichert werden: '+(e.message||e.code),'err')}),now?0:800)}
 $('#edit').addEventListener('click',e=>{
  const b=e.target.closest('[data-chip]');if(b){const r=S.rows[b.dataset.chip];r.c=r.c?0:1;if(r.c)r.ord=S.seq=(S.seq||0)+1;else delete r.ord;autoKoenige();render();draft();return}
  if(e.target.closest('#an-rs')){confirmDlg('Anwesenheit zurücksetzen? Alle Mitglieder werden wieder auf nicht anwesend gesetzt.','Zurücksetzen').then(ok=>{if(!ok)return;S.rows.forEach(r=>{if(!r.gast){r.c=0;delete r.ord}});autoKoenige();render();draft();toast('Anwesenheit wurde zurückgesetzt.')});return}
@@ -176,6 +176,7 @@ $('#blatt').addEventListener('input',e=>{const t=e.target;if(!t.dataset.bl)retur
  a[k]=v;
  $('#bs'+t.dataset.i).textContent=n0(bsum(a));
  const av=$('#bav'+t.dataset.i),mx=$('#bmx'+t.dataset.i);if(av)av.textContent=dtAktSchnitt(r,dtJahresSchnitt());if(mx)mx.textContent=dtMoeglich(a);
+ const z=$('#dmz');if(z)z.innerHTML=dmZwischen();
  autoKoenige();draft()});
 const colNav=e=>{
  const t=e.target;if(!t.dataset||!(t.dataset.bl||t.dataset.bt||t.dataset.ko)||(e.key!=='Tab'&&e.key!=='Enter')||e.ctrlKey||e.altKey||e.metaKey)return;
@@ -188,6 +189,7 @@ $('#blatt').addEventListener('keydown',colNav);$('#bt').addEventListener('keydow
 async function save(){
  const L=HIST[0],W=V(),C=calc(W);
  if(!EDT||!db)return ms('Speichern ist nur freigegebenen Mitgliedern möglich.');
+ if(!navigator.onLine)return ms('Keine Internetverbindung: „Abend speichern“ geht nur online. Deine Eingaben bleiben auf dem Handy gespeichert.');
  if(!S.date)return ms('Bitte zuerst ein Datum wählen.');
  if(L&&S.date<=L.date)return ms('Das Datum muss nach dem letzten gespeicherten Spieltag ('+dd(L.date)+') liegen.');
  if(!C.t.c)return ms('Bitte mindestens ein anwesendes Mitglied auswählen.');
@@ -264,14 +266,27 @@ function dtAktSchnitt(r,AV){
  return n?dtN1(t/n):''}
 // „Mögliches Gesamtergebnis“: aktuelle Summe plus Höchstpunktzahl × Spalte für jeden noch offenen Durchgang.
 // Offen = Feld leer (eine eingetragene 0 gilt als geworfen).
-function dtMoeglich(a){
- a=a||[];
- return n0(bsum(a)+DMAX.reduce((s,m,k)=>blLeer(a[k])?s+m*(k+1):s,0))}
+const dtMax=a=>{a=a||[];return bsum(a)+DMAX.reduce((s,m,k)=>blLeer(a[k])?s+m*(k+1):s,0)};
+const dtMoeglich=a=>n0(dtMax(a));
+// Zwischenstand Dortmunder (Eingabe): Rangliste nach aktueller Summe und wer rechnerisch noch Dortmunder-König werden kann
+// (mögliches Gesamtergebnis ≥ aktuell höchste Summe; Gleichstand zählt wie beim Dortmunder-König als König).
+function dmZwischen(){
+ const L=S.rows.filter(r=>r.c).map(r=>{const a=S.blatt[r.name]||[];return{n:r.name,g:r.gast,s:bsum(a),m:dtMax(a),offen:a.length<7||a.some(blLeer)}});
+ if(!L.length)return'';
+ const top=Math.max(...L.map(x=>x.s));
+ if(!(top>0))return'<h3 id="d-zw">Zwischenstand</h3><p class="mu">Noch keine Punkte eingetragen.</p>';
+ L.sort((a,b)=>b.s-a.s||b.m-a.m||a.n.localeCompare(b.n));
+ let rk=0,prev=null;L.forEach((x,i)=>{if(x.s!==prev){rk=i+1;prev=x.s}x.rk=rk});
+ const im=L.filter(x=>x.s===top||x.m>=top),fertig=!L.some(x=>x.offen);
+ const st=x=>x.s===top?`<span class="zw-k">${icon('crown')}${fertig?'Dortmunder-König':'führt'}</span>`:x.m>=top?(fertig?'':'<span class="zw-c">kann noch König werden</span>'):'<span class="mu">keine Chance mehr</span>';
+ return`<h3 id="d-zw">Zwischenstand</h3><p class="mu">${fertig?'Alle Runden gespielt.':`Noch im Rennen um den Dortmunder-König: <b>${im.length}</b> von ${L.length}`}</p>`
+ +`<div class="w"><table class="stack zw"><tr class="hd"><th>Platz</th><th>Name</th><th>Summe</th><th>Möglich</th><th>Chance</th></tr>${L.map(x=>`<tr${x.m<top?' class="out"':''}><td>${x.rk}.</td><td data-l="Name">${esc(x.n)}${x.g?' <span class="tag">Gast</span>':''}</td><td data-l="Summe"><b>${n0(x.s)}</b></td><td data-l="Möglich">${n0(x.m)}</td><td data-l="Chance">${st(x)}</td></tr>`).join('')}</table></div>`}
 function blatt(){
  const rows=byOrd(S.rows).filter(([r])=>r.c),AV=dtJahresSchnitt(),L='Aktueller Schnitt',LM='Mögliches Gesamtergebnis';
  $('#blatt').innerHTML='<h2 id="d-tab">Dortmunder</h2>'
  +(rows.length?`<div class="w"><table class="stack">${bheadDm(L,'Mögliches<br>Gesamtergebnis')}${rows.map(([r,i])=>{const a=S.blatt[r.name]||[];return`<tr><td>${esc(r.name)}${r.gast?' <span class="tag">Gast</span>':''}</td>${[0,1,2,3,4,5,6].map(k=>`<td data-l="${k+1} (×${k+1}) · max. ${DMAX[k]}"><input id="bl${i}_${k}" type="number" min="0" max="${DMAX[k]}" step="any" inputmode="decimal" enterkeyhint="next" data-bl="1" data-i="${i}" data-k="${k}" value="${blLeer(a[k])?'':a[k]}" aria-label="${k+1} (×${k+1})"></td>`).join('')}<td class="cv" data-l="Summe"><b id="bs${i}">${n0(bsum(a))}</b></td><td class="ro" data-l="${L}" id="bav${i}">${dtAktSchnitt(r,AV)}</td><td class="ro" data-l="${LM}" id="bmx${i}">${dtMoeglich(a)}</td></tr>`}).join('')}</table></div>`:emptyCard('Noch niemand ausgewählt.','<button type="button" class="pri" data-step="vor">Zur Anwesenheit</button>'))
- +'<p class="note king" id="d-kon"'+(dkText()?'':' hidden')+'>'+icon('crown')+'<span id="dkm">'+dkText()+'</span></p>'+stepNav('dm')}
+ +'<p class="note king" id="d-kon"'+(dkText()?'':' hidden')+'>'+icon('crown')+'<span id="dkm">'+dkText()+'</span></p>'
+ +'<div id="dmz">'+dmZwischen()+'</div>'+stepNav('dm')}
 const DK=KL.indexOf('Dortmunder'),PK=KL.indexOf('Pumpen - König'),TK=KL.indexOf('TBTBBTB');
 const dkText=()=>S.auto&&S.auto[DK]?`Dortmunder-König (automatisch in der Eingabe unter Könige eingetragen): ${esc(S.auto[DK])} – ${n0(S.koenige[DK].pt)} Punkte`:'';
 // König i automatisch setzen (nm = Name(n), pt = Punkte). Ohne Namen wird ein zuvor automatisch gesetzter Eintrag wieder geleert.
