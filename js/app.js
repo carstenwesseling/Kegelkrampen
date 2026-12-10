@@ -265,13 +265,16 @@ function dtAktSchnitt(r,AV){
  const v=AV[typeof dtName=='function'?dtName(r.name):r.name]||[0,0],s=bsum(S.blatt[r.name]),t=v[0]+(s>0?s:0),n=v[1]+(s>0?1:0);
  return n?dtN1(t/n):''}
 // „Mögliches Gesamtergebnis“: aktuelle Summe plus Höchstpunktzahl × Spalte für jeden noch offenen Durchgang.
-// Offen = Feld leer (eine eingetragene 0 gilt als geworfen).
-const dtMax=a=>{a=a||[];return bsum(a)+DMAX.reduce((s,m,k)=>blLeer(a[k])?s+m*(k+1):s,0)};
+// Gespielt wird der Reihe nach: offen ist ein leeres Feld rechts vom letzten Eintrag (eine eingetragene 0 gilt als geworfen;
+// leere Felder links vom letzten Eintrag gelten als gespielt mit 0 Punkten).
+const dtLetzte=a=>{a=a||[];for(let k=6;k>=0;k--)if(!blLeer(a[k]))return k;return-1};
+const dtOffen=(a,k)=>k>dtLetzte(a);
+const dtMax=a=>{a=a||[];return bsum(a)+DMAX.reduce((s,m,k)=>dtOffen(a,k)?s+m*(k+1):s,0)};
 const dtMoeglich=a=>n0(dtMax(a));
 // Zwischenstand Dortmunder (Eingabe): Rangliste nach aktueller Summe und wer rechnerisch noch Dortmunder-König werden kann
 // (mögliches Gesamtergebnis ≥ aktuell höchste Summe; Gleichstand zählt wie beim Dortmunder-König als König).
 function dmZwischen(){
- const L=S.rows.filter(r=>r.c).map(r=>{const a=S.blatt[r.name]||[];return{n:r.name,g:r.gast,s:bsum(a),m:dtMax(a),offen:a.length<7||a.some(blLeer)}});
+ const L=S.rows.filter(r=>r.c).map(r=>{const a=S.blatt[r.name]||[];return{n:r.name,g:r.gast,s:bsum(a),m:dtMax(a),offen:dtLetzte(a)<6}});
  if(!L.length)return'';
  const top=Math.max(...L.map(x=>x.s));
  if(!(top>0))return'<h3 id="d-zw">Zwischenstand</h3><p class="mu">Noch keine Punkte eingetragen.</p>';
