@@ -265,16 +265,15 @@ function dtAktSchnitt(r,AV){
  const v=AV[typeof dtName=='function'?dtName(r.name):r.name]||[0,0],s=bsum(S.blatt[r.name]),t=v[0]+(s>0?s:0),n=v[1]+(s>0?1:0);
  return n?dtN1(t/n):''}
 // „Mögliches Gesamtergebnis“: aktuelle Summe plus Höchstpunktzahl × Spalte für jeden noch offenen Durchgang.
-// Gespielt wird der Reihe nach: offen ist ein leeres Feld rechts vom letzten Eintrag (eine eingetragene 0 gilt als geworfen;
-// leere Felder links vom letzten Eintrag gelten als gespielt mit 0 Punkten).
-const dtLetzte=a=>{a=a||[];for(let k=6;k>=0;k--)if(!blLeer(a[k]))return k;return-1};
-const dtOffen=(a,k)=>k>dtLetzte(a);
-const dtMax=a=>{a=a||[];return bsum(a)+DMAX.reduce((s,m,k)=>dtOffen(a,k)?s+m*(k+1):s,0)};
-const dtMoeglich=a=>n0(dtMax(a));
+// Offen = Feld leer (eine eingetragene 0 gilt als geworfen).
+const dtMax=a=>{a=a||[];return bsum(a)+DMAX.reduce((s,m,k)=>blLeer(a[k])?s+m*(k+1):s,0)};
+// Angezeigtes „Mögliches Gesamtergebnis“ (Eingabe und Zwischenstand): Höchstpunktzahl 118 minus erzielte Summe.
+// dtMax bleibt die Grundlage für „kann noch König werden“.
+const DGES=DMAX.reduce((s,m,k)=>s+m*(k+1),0),dtRest=a=>DGES-bsum(a),dtMoeglich=a=>n0(dtRest(a));
 // Zwischenstand Dortmunder (Eingabe): Rangliste nach aktueller Summe und wer rechnerisch noch Dortmunder-König werden kann
 // (mögliches Gesamtergebnis ≥ aktuell höchste Summe; Gleichstand zählt wie beim Dortmunder-König als König).
 function dmZwischen(){
- const L=S.rows.filter(r=>r.c).map(r=>{const a=S.blatt[r.name]||[];return{n:r.name,g:r.gast,s:bsum(a),m:dtMax(a),offen:dtLetzte(a)<6}});
+ const L=S.rows.filter(r=>r.c).map(r=>{const a=S.blatt[r.name]||[];return{n:r.name,g:r.gast,s:bsum(a),m:dtMax(a),r:dtRest(a),offen:a.length<7||a.some(blLeer)}});
  if(!L.length)return'';
  const top=Math.max(...L.map(x=>x.s));
  if(!(top>0))return'<h3 id="d-zw">Zwischenstand</h3><p class="mu">Noch keine Punkte eingetragen.</p>';
@@ -283,7 +282,7 @@ function dmZwischen(){
  const im=L.filter(x=>x.s===top||x.m>=top),fertig=!L.some(x=>x.offen);
  const st=x=>x.s===top?`<span class="zw-k">${icon('crown')}${fertig?'Dortmunder-König':'führt'}</span>`:x.m>=top?(fertig?'':'<span class="zw-c">kann noch König werden</span>'):'<span class="mu">keine Chance mehr</span>';
  return`<h3 id="d-zw">Zwischenstand</h3><p class="mu">${fertig?'Alle Runden gespielt.':`Noch im Rennen um den Dortmunder-König: <b>${im.length}</b> von ${L.length}`}</p>`
- +`<div class="w"><table class="stack zw"><tr class="hd"><th>Platz</th><th>Name</th><th>Summe</th><th>Möglich</th><th>Chance</th></tr>${L.map(x=>`<tr${x.m<top?' class="out"':''}><td>${x.rk}.</td><td data-l="Name">${esc(x.n)}${x.g?' <span class="tag">Gast</span>':''}</td><td data-l="Summe"><b>${n0(x.s)}</b></td><td data-l="Möglich">${n0(x.m)}</td><td data-l="Chance">${st(x)}</td></tr>`).join('')}</table></div>`}
+ +`<div class="w"><table class="stack zw"><tr class="hd"><th>Platz</th><th>Name</th><th>Summe</th><th>Möglich</th><th>Chance</th></tr>${L.map(x=>`<tr${x.m<top?' class="out"':''}><td>${x.rk}.</td><td data-l="Name">${esc(x.n)}${x.g?' <span class="tag">Gast</span>':''}</td><td data-l="Summe"><b>${n0(x.s)}</b></td><td data-l="Möglich">${n0(x.r)}</td><td data-l="Chance">${st(x)}</td></tr>`).join('')}</table></div>`}
 function blatt(){
  const rows=byOrd(S.rows).filter(([r])=>r.c),AV=dtJahresSchnitt(),L='Aktueller Schnitt',LM='Mögliches Gesamtergebnis';
  $('#blatt').innerHTML='<h2 id="d-tab">Dortmunder</h2>'
