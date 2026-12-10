@@ -78,10 +78,12 @@ Stand: aus den bisherigen Absprachen übernommen. Die Liste ist der fachliche Be
 
 - Gespeicherte Abende sind nicht mehr änderbar, außer über „Bearbeiten“ durch den Besitzer.
 - Anzeige: Die Punkte der Könige stehen ohne Komma (ganze Zahlen). Ergebnisse (verl. Spiele bis Kranz Hand) als ganze Zahlen; nur Preis, Summe und Lotterie in Euro; übrige Geldspalten mit Cent.
+- Jahresauswahl: Standard ist das laufende Kalenderjahr (wird beim Öffnen aus dem heutigen Datum bestimmt), auch wenn es dafür noch keine Spieltage gibt.
 - Eingabe und Statistik: Die Preise (Preiszeile, auch „Beitrag“ in der Statistik) kann nur der Besitzer ändern; für alle anderen wird sie nur angezeigt.
 
 ## Auswertung
 
+- Zeitraum: Standard ist das laufende Kalenderjahr (aus dem heutigen Datum); gibt es dafür noch keine Spieltage, das neueste Jahr mit Daten. „Alle“ bleibt wählbar.
 - Könige-Rangliste und Einzelergebnisse pro Spalte, wahlweise als Balken- oder Tortendiagramm.
 - Verlaufsdiagramm über alle historischen Spieltage pro Spalte.
 - Anwesenheiten, Jahresübersicht, Dortmunder-Auswertung.
@@ -91,8 +93,8 @@ Stand: aus den bisherigen Absprachen übernommen. Die Liste ist der fachliche Be
 ## Dortmunder (Hauptseite)
 
 - Eigene Hauptseite „Dortmunder“ in der Navigation. Datenbasis: Excel „Dortmunder_2000-2025.xlsx“ (Blatt „Kegeln 2000-2025“; `js/dortmunder-historie-data.js`) für 2000–2025, ab 2026 die über die Eingabe gespeicherten Abende. „x“ = nicht dabei; Einträge mit 0 Punkten zählen nicht. „André“ = „Trunsen“.
-- Tabelle je Jahr mit den Abenden 1–13, Summe und Schnitt je Kegler und der Zeile „Schnitt Club“; Jahr wählbar.
-- Alle Tabellen der Seite lassen sich per Klick auf die Spaltenüberschrift sortieren (bester/größter Wert oben, Rang: 1 oben; Summenzeilen bleiben unten). Die Gesamtübersicht „Schnitt gesamt pro Kegler“ wertet wahlweise alle Jahre („Alle“) oder einzeln angehakte Jahre (mehrere möglich).
+- Tabelle je Jahr mit den Abenden 1–13, Summe und Schnitt je Kegler und der Zeile „Schnitt Club“; Jahr wählbar, Standard ist das laufende Kalenderjahr (ohne Daten dafür das neueste Jahr mit Daten).
+- Alle Tabellen der Seite lassen sich per Klick auf die Spaltenüberschrift sortieren (bester/größter Wert oben, Rang: 1 oben; Summenzeilen bleiben unten). Die Gesamtübersicht „Schnitt gesamt pro Kegler“ wertet wahlweise alle Jahre („Alle“) oder einzeln angehakte Jahre (mehrere möglich); im Standard ist nur das laufende Kalenderjahr angehakt (ohne Daten dafür das neueste Jahr mit Daten).
 - Auswertungen: Schnitt pro Jahr pro Kegler, Schnitt gesamt pro Kegler, Maximum und Minimum pro Kegler, Schnitt des Clubs pro Jahr (Durchschnitt aller Einzelergebnisse), Rekorde (Top 10 Einzelwerte, Gleichstände zählen mit), Minusrekorde (niedrigste 10 Einzelwerte).
 
 ## Mitglieder

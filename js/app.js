@@ -6,7 +6,7 @@ const dd=i=>i?i.split('-').reverse().join('.'):'';
 const iv=v=>v==null||v===''||isNaN(v)?'':Math.round(+v).toLocaleString('de-DE'),eu=v=>fx(v)?fx(v)+' €':'';
 const clean=x=>JSON.parse(JSON.stringify(x));
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
-let S={},CFG={rekorde:[]},RK=[],HSEL,HIST=[],MEM={liste:[],gaeste:[],weitere:[]},db=null,OWN=false,EDT=false,tm,YR='',HYR=String(new Date().getFullYear()),MODE='sum'; // Historie: Standardfilter ist das aktuelle Jahr
+let S={},CFG={rekorde:[]},RK=[],HSEL,HIST=[],MEM={liste:[],gaeste:[],weitere:[]},db=null,OWN=false,EDT=false,tm,YR=null,HYR=String(new Date().getFullYear()),MODE='sum'; // Auswertung und Historie: Standardfilter ist das laufende Jahr (YR=null: noch nicht festgelegt)
 //CALC-START
 const isG=r=>r.gast||r.name==='Gast';
 function calc(S){
@@ -488,7 +488,9 @@ function chart(type,items,fmt,title){
  return`<div class="cap">${esc(title)}</div><div class="w cw">${type=='pie'?pieHtml(pie,fmt,aria):barSvg(it,fmt,aria)}</div>`}
 function aus(){
  if(!VIEW){$('#aus').innerHTML=gateHTML('Auswertung');return}
- const yrs=[...new Set(HIST.map(h=>h.date.slice(0,4)))].sort().reverse(),H=HIST.filter(h=>!YR||h.date.startsWith(YR)),N=names(),canon=n=>N.find(x=>norm(x)==norm(n))||n.trim();
+ const yrs=[...new Set(HIST.map(h=>h.date.slice(0,4)))].sort().reverse();
+ const cy=String(new Date().getFullYear()),yr=YR!=null?YR:yrs.includes(cy)?cy:yrs[0]||''; // Standard (YR=null): laufendes Jahr, ohne Daten dafür das neueste Jahr
+ const H=HIST.filter(h=>!yr||h.date.startsWith(yr)),N=names(),canon=n=>N.find(x=>norm(x)==norm(n))||n.trim();
  const rk=(rows,key)=>{let p=0;return rows.map((r,i)=>{if(!i||r[key]!=rows[i-1][key])p=i+1;return{...r,rang:p}})};
  const kt={};H.forEach(h=>(h.koenige||[]).forEach(k=>{const j=KL.indexOf(k.t);if(j<0)return;(k.name||'').split('/').map(canon).filter(Boolean).forEach(n=>(kt[n]=kt[n]||{n,v:[0,0,0,0,0],s:0}).v[j]++)}));
  Object.values(kt).forEach(x=>x.s=x.v.reduce((a,b)=>a+b,0));
@@ -511,7 +513,7 @@ function aus(){
  const vSec=`<h2 id="a-ver">Verlauf</h2><div class="top"><label>Spalte ${sel('vc',[...COLS.filter(c=>c[0]!='c').map(c=>[c[0],c[1]]),['@anw','Anwesende (Anzahl)'],['@neu','Kontostand (Neuer Konto)']],ST.vc)}</label>${ST.vc=='@neu'?'':`<label>Auswahl ${sel('vw',[['','Alle zusammen (Summe)'],...who.map(n=>[n,n])],ST.vw)}</label>`}</div>`+(pts.some(p=>p.y!=null)?`<div class="cap">${esc(vt)}</div><div class="w cw">${lineSvg(pts,vfmt,vt+': '+pts.filter(p=>p.y!=null).length+' Werte von '+dd(pts[0].x)+' bis '+dd(pts[pts.length-1].x))}</div><details><summary class="mu">Werte als Tabelle</summary>${T(['Spieltag',vlab],pts.map(p=>`<tr><td>${dd(p.x)}</td><td>${p.y==null?'':vfmt(p.y)}</td></tr>`))}</details>`:'<p class="mu">Für diese Auswahl liegen keine Werte vor.</p>');
  const JY={};HIST.forEach(h=>{const y=h.date.slice(0,4),o=JY[y]=JY[y]||{y,n:0,m:0,g:0,z:0,last:'',neu:null},pr=h.rows.filter(present);o.n++;o.m+=pr.filter(r=>!isG(r)).length;o.g+=pr.filter(isG).length;o.z+=+h.kasse.gezahlt||0;if(h.date>o.last){o.last=h.date;o.neu=h.kasse.neu}});
  const jSec=`<h2 id="a-jahr">Jahresübersicht</h2>${T(['Jahr','Abende','Ø Mitglieder pro Abend','Gäste (Teilnahmen)','Eingezahlt','Kontostand Jahresende'],Object.values(JY).sort((a,b)=>b.y.localeCompare(a.y)).map(o=>`<tr><td>${o.y}</td><td>${o.n}</td><td>${(o.m/o.n).toLocaleString('de-DE',{maximumFractionDigits:1})}</td><td>${o.g||''}</td><td>${eu(o.z)}</td><td>${typeof o.neu=='number'?eu(o.neu):''}</td></tr>`))}`;
- const aTop=`<div class="top"><label>Zeitraum <select id="yr"><option value="">Alle (${HIST.length} Abende)</option>${yrs.map(y=>`<option${y==YR?' selected':''}>${y}</option>`).join('')}</select></label><label>Einzelergebnisse <select id="md"><option value="sum">Summe</option><option value="avg"${MODE=='avg'?' selected':''}>Ø pro anwesendem Abend</option></select></label></div>`;
+ const aTop=`<div class="top"><label>Zeitraum <select id="yr"><option value="">Alle (${HIST.length} Abende)</option>${yrs.map(y=>`<option${y==yr?' selected':''}>${y}</option>`).join('')}</select></label><label>Einzelergebnisse <select id="md"><option value="sum">Summe</option><option value="avg"${MODE=='avg'?' selected':''}>Ø pro anwesendem Abend</option></select></label></div>`;
  const kSec=`<h2 id="a-kon">Könige-Rangliste</h2>${kCtl}${T(['Rang',...KL.map(k=>k.replace(' - König',''))],K.map(x=>`<tr><td>${x.rang}. ${x.n}</td>${x.v.map(v=>`<td>${v||''}</td>`).join('')}</tr>`))}`;
  const aSec=`<h2 id="a-anw">Anwesenheit</h2>${T(['Name','Typ','Abende','Quote','','zuletzt dabei'],A2.map(x=>{const q=H.length?x.a/H.length:0;return`<tr><td>${x.rang}. ${x.n}</td><td>${typ(x.n)}</td><td>${x.a}</td><td>${Math.round(q*100)} %</td><td style="text-align:left"><span class="bar" style="width:${Math.round(q*100)}px"></span></td><td>${dd(x.l)}</td></tr>`}))}`;
  const eSec=`<h2 id="a-ein">Einzelergebnisse</h2>${eCtl}${T(['Name','Abende',...'defghij'.split('').map(k=>COLS.find(c=>c[0]==k)[1])],E.map(x=>`<tr><td>${x.n}</td><td>${x.a}</td>${'defghij'.split('').map(k=>{const v=MODE=='avg'?x[k]/x.a:x[k];return`<td>${k=='j'?eu(v):MODE=='avg'?fx(v):iv(v)}</td>`}).join('')}</tr>`))}`;
