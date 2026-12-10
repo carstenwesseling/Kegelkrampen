@@ -95,7 +95,7 @@ function route(){
  if(tab=='#b0')startView();
  if(tab=='#b1')stepShow();
  if(tab=='#b2')hist(arg&&HIST.some(h=>h.date==arg)?arg:(same&&HSEL?HSEL:(HIST.find(inHY)||{}).date));
- if(tab=='#b3')aus();if(tab=='#b4')members();if(tab=='#b7')tour();if(tab=='#b8')dortmunder();
+ if(tab=='#b3')aus();if(tab=='#b4')members();if(tab=='#b7')tour();if(tab=='#b8'){delete SRT['dt-tab'];dortmunder()}
  sub();
  window.scrollTo(0,same?0:(SCR[tab]||0));
  if(FOCUS){FOCUS=false;$('#ptitle').focus({preventScroll:true})}}
