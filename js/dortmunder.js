@@ -91,15 +91,16 @@ const dtRange=(a,b,s)=>{const r=[];for(let v=a;v<=b;v+=s)r.push(v);return r};
 function dtModelTab(RY,nm,cur,col){
  const nP=Math.max(...RY.map(r=>r.e)),ab=Array.from({length:nP},(_,i)=>i+1);
  const pts=Object.fromEntries(nm.map(n=>[n,ab.map(i=>{const r=RY.find(x=>x.n==n&&x.e==i);return r?r.v:null})]));
- const cum=Object.fromEntries(nm.map(n=>{let s=0;return[n,pts[n].map(v=>s+=v||0)]}));
- const rank=Object.fromEntries(nm.map(n=>[n,ab.map((_,i)=>1+nm.filter(o=>cum[o][i]>cum[n][i]).length)]));
+ // Schnitt bis zum Spieltag (nur gespielte Abende); Platzierung = Rang nach diesem Schnitt, gleicher Schnitt = gleicher Platz.
+ const avg=Object.fromEntries(nm.map(n=>{let s=0,c=0;return[n,pts[n].map(v=>{if(v!=null){s+=v;c++}return c?Math.round(s/c*10)/10:null})]}));
+ const rank=Object.fromEntries(nm.map(n=>[n,ab.map((_,i)=>avg[n][i]==null?null:1+nm.filter(o=>avg[o][i]!=null&&avg[o][i]>avg[n][i]).length)]));
  const club=ab.map(i=>{const a=RY.filter(r=>r.e==i);return a.length?Math.round(dtAvg(a)*10)/10:null});
  const names=cur.filter(n=>nm.includes(n)),rk=DTM=='rank',vmax=Math.max(...RY.map(r=>r.v)),pmax=Math.max(100,Math.ceil(vmax/20)*20);
- const series=names.map(n=>({n,c:col[n],vals:rk?rank[n]:pts[n]}));
- return{id:'tab',labels:ab.map(String),names,col,series,club:rk?null:club,invert:rk,min:rk?1:0,max:rk?nm.length:pmax,
+ const series=names.map(n=>({n,c:col[n],vals:rk?rank[n]:pts[n],ex:rk?avg[n]:null}));
+ return{id:'tab',labels:ab.map(String),names,col,series,club:rk?null:club,dots:!rk,invert:rk,min:rk?1:0,max:rk?nm.length:pmax,
   ticks:rk?dtRange(1,nm.length,nm.length>15?2:1):dtRange(0,pmax,20),fmt:v=>rk?v+'.':String(v),tfmt:v=>rk?v+'.':String(v),
-  tip:i=>(rk?'Tabelle nach Spieltag ':'Punkte an Spieltag ')+(i+1),aria:rk?'Platzierung in der Jahrestabelle nach Spieltag':'Punkte je Spieltag',
-  note:rk?'Platz in der Jahrestabelle (Summe aller Punkte) nach jedem Spieltag, Platz 1 oben.':'Erreichte Punkte je Spieltag, kein Punkt = nicht dabei. Gestrichelt: Schnitt Club.'}}
+  tip:i=>(rk?'Platzierung nach Schnitt, Spieltag ':'Punkte an Spieltag ')+(i+1),aria:rk?'Platzierung nach Schnitt bis zum jeweiligen Spieltag':'Punkte je Spieltag',
+  note:rk?'Platz nach dem Schnitt aller bis dahin gespielten Abende, Platz 1 oben. Die Linie beginnt mit dem ersten Abend, an dem jemand dabei war.':'Erreichte Punkte je Spieltag, kein Punkt = nicht dabei. Gestrichelt: Schnitt Club.'}}
 function dtModelJahr(R,years,cur,col){
  const avg=(n,y)=>{const a=R.filter(r=>r.n==n&&r.y==y);return a.length?Math.round(dtAvg(a)*10)/10:null};
  const series=cur.map(n=>({n,c:col[n],vals:years.map(y=>avg(n,y))}));
@@ -135,8 +136,8 @@ function dtSvg(el,m){
   +m.labels.map((l,i)=>i%every&&i!=nx-1?'':`<text x="${f(X(i))}" y="${T+h+22}" text-anchor="middle">${l}</text>`).join('')
   +`<line class="hl" x1="0" x2="0" y1="${T}" y2="${T+h}" visibility="hidden"/>`
   +(m.club?`<path d="${path(m.club)}" class="cl"/>`:'')
-  +S.map(x=>`<path d="${path(x.vals)}" stroke="${x.c}" class="ln"/>`).join('')
-  +S.map(x=>x.vals.map((v,i)=>v==null?'':`<circle cx="${f(X(i))}" cy="${f(Y(v))}" r="3.2" fill="${x.c}"/>`).join('')).join('')
+  +(m.dots?'':S.map(x=>`<path d="${path(x.vals)}" stroke="${x.c}" class="ln"/>`).join(''))
+  +S.map(x=>x.vals.map((v,i)=>v==null?'':`<circle cx="${f(X(i))}" cy="${f(Y(v))}" r="${m.dots?(narrow?5:7):3.2}" fill="${x.c}"${m.dots?' class="pt"':''}/>`).join('')).join('')
   +dtClubLbl(m,X,Y,narrow)+'</svg>';
  if(!S.length)s+='<p class="dtnone">Keine Mitspieler gewählt.</p>';
  el.innerHTML=s+'<div class="dttip" hidden></div>';
@@ -145,11 +146,11 @@ function dtSvg(el,m){
 function dtHover(el,cx){
  const d=el._dt;if(!d)return;const r=el.getBoundingClientRect(),x=(cx-r.left)*d.W/r.width;
  let i=0;d.xs.forEach((v,k)=>{if(Math.abs(v-x)<Math.abs(d.xs[i]-x))i=k});
- const m=d.m,rows=d.S.filter(s=>s.vals[i]!=null).map(s=>({n:s.n,c:s.c,v:s.vals[i]})).sort((a,b)=>m.invert?a.v-b.v:b.v-a.v);
+ const m=d.m,rows=d.S.filter(s=>s.vals[i]!=null).map(s=>({n:s.n,c:s.c,v:s.vals[i],ex:s.ex?s.ex[i]:null})).sort((a,b)=>m.invert?a.v-b.v:b.v-a.v);
  if(m.club&&m.club[i]!=null)rows.push({n:'Schnitt Club',c:'#0d0d0d',v:m.club[i],club:1});
  const hl=el.querySelector('.hl'),tp=el.querySelector('.dttip');
  hl.setAttribute('x1',d.xs[i]);hl.setAttribute('x2',d.xs[i]);hl.setAttribute('visibility','visible');
- tp.innerHTML=`<b class="t">${m.tip(i)}</b>`+(rows.length?rows.map(o=>`<div><i style="background:${o.c}"></i><span>${esc(o.n)}</span><b>${o.club?dtN1(o.v):m.fmt(o.v)}</b></div>`).join(''):'<div>Keine Werte</div>');
+ tp.innerHTML=`<b class="t">${m.tip(i)}</b>`+(rows.length?rows.map(o=>`<div><i style="background:${o.c}"></i><span>${esc(o.n)}</span>${o.ex!=null?`<em>Ø ${dtN1(o.ex)}</em>`:''}<b>${o.club?dtN1(o.v):m.fmt(o.v)}</b></div>`).join(''):'<div>Keine Werte</div>');
  tp.hidden=false;const px=d.xs[i]*r.width/d.W,tw=tp.offsetWidth;
  tp.style.left=Math.max(0,px+16+tw>r.width?px-16-tw:px+16)+'px'}
 function dtHide(el){const tp=el.querySelector('.dttip'),hl=el.querySelector('.hl');if(tp)tp.hidden=true;if(hl)hl.setAttribute('visibility','hidden')}
