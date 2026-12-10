@@ -1,7 +1,7 @@
 // Hauptseite „Dortmunder“: Auswertung aller Dortmunder-Ergebnisse.
 // Quellen: DT_XL (Excel 2000–2025, js/dortmunder-historie-data.js) und ab 2026 die über die Eingabe gespeicherten Abende (HIST[].blatt).
 // „x“ = nicht dabei gewesen. Einträge mit 0 Punkten (angekreuzt, aber nichts eingetragen) zählen nicht als Ergebnis.
-let DTY='',DTSEL=[],DTSCH=null; // DTSEL: angehakte Jahre für die Gesamtübersicht, leer = alle Jahre; DTSCH: Spalte „Schnitt“ der Jahrestabelle
+let DTY='',DTSEL=null,DTSCH=null; // DTY bzw. DTSEL leer/null = Standard (laufendes Jahr, ohne Daten dafür das neueste); DTSEL: angehakte Jahre für die Gesamtübersicht, [] = alle Jahre; DTSCH: Spalte „Schnitt“ der Jahrestabelle
 const dtName=n=>/^andr[eé]$/i.test(String(n).trim())?'Trunsen':/^petzi$/i.test(String(n).trim())?'Pätzi':String(n).trim();
 const dtN1=v=>(+v).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
 const dtT=(hd,rows)=>`<div class="w"><table><tr>${hd.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.join('')}</table></div>`;
@@ -12,6 +12,7 @@ function dtData(){
  HIST.filter(h=>h.date>='2026-01-01'&&h.blatt&&h.blatt.length).forEach(h=>(by[h.date.slice(0,4)]=by[h.date.slice(0,4)]||[]).push(h));
  Object.entries(by).forEach(([y,l])=>l.sort((a,b)=>a.date<b.date?-1:1).forEach((h,i)=>h.blatt.forEach(b=>{const v=+b.s;if(v>0)R.push({n:dtName(b.name),y:+y,e:i+1,v,d:h.date})})));
  return R}
+const dtDef=years=>{const cy=new Date().getFullYear();return years.includes(cy)?cy:years[years.length-1]};
 const dtWhen=r=>r.d?dd(r.d):`${r.y}, Abend ${r.e}`;
 const dtAvg=a=>a.length?a.reduce((s,r)=>s+r.v,0)/a.length:null;
 const dtSum=a=>a.reduce((s,r)=>s+r.v,0);
@@ -23,9 +24,8 @@ function dtRank(list,desc){
 function dortmunder(){
  const el=$('#dort'),R=dtData();
  if(!R.length){el.innerHTML='<h2 id="dt-tab">Dortmunder</h2>'+emptyCard('Keine Dortmunder-Daten vorhanden.');sub();return}
- const years=[...new Set(R.map(r=>r.y))].sort((a,b)=>a-b);DTSEL=DTSEL.filter(y=>years.includes(y));const names=[...new Set(R.map(r=>r.n))].sort((a,b)=>a.localeCompare(b,'de'));
- if(!years.includes(+DTY))DTY=String(years[years.length-1]);
- const Y=+DTY,RY=R.filter(r=>r.y==Y),nE=Y<=2025?13:Math.max(...RY.map(r=>r.e));
+ const years=[...new Set(R.map(r=>r.y))].sort((a,b)=>a-b);if(DTSEL)DTSEL=DTSEL.filter(y=>years.includes(y));const names=[...new Set(R.map(r=>r.n))].sort((a,b)=>a.localeCompare(b,'de'));
+ const Y=years.includes(+DTY)?+DTY:dtDef(years),RY=R.filter(r=>r.y==Y),nE=Y<=2025?13:Math.max(...RY.map(r=>r.e));
  // 1. Tabelle eines Jahres: Abende 1–13, Summe, Schnitt
  const nm=[...new Set(RY.map(r=>r.n))].sort((a,b)=>a.localeCompare(b,'de'));
  const e=Array.from({length:nE},(_,i)=>i+1);
@@ -63,18 +63,19 @@ function dortmunder(){
  compact('dt-tab',e.map(i=>i));compact('dt-ges',[3,5]);compact('dt-club',[2,3,4]);dtDraw();sub()}
 // Gesamtübersicht: Schnitt pro Kegler über alle oder über einzeln angehakte Jahre.
 function dtGes(R,years){
- const sel=DTSEL.length?DTSEL:years,RS=R.filter(r=>sel.includes(r.y)),names=[...new Set(RS.map(r=>r.n))].sort((a,b)=>a.localeCompare(b,'de'));
+ const ds=DTSEL||[dtDef(years)],sel=ds.length?ds:years,RS=R.filter(r=>sel.includes(r.y)),names=[...new Set(RS.map(r=>r.n))].sort((a,b)=>a.localeCompare(b,'de'));
  const g=names.map(n=>{const a=RS.filter(r=>r.n==n);return{n,a:a.length,s:dtSum(a),avg:dtAvg(a),y0:Math.min(...a.map(r=>r.y)),y1:Math.max(...a.map(r=>r.y))}}).sort((a,b)=>b.avg-a.avg||b.a-a.a);
- const when=DTSEL.length?DTSEL.join(', '):`alle Jahre ${years[0]}–${years[years.length-1]}`;
- const boxes=`<div class="top dtj"><label><input type="checkbox" id="dtj-all"${DTSEL.length?'':' checked'}> <b>Alle</b></label>${years.map(y=>`<label><input type="checkbox" data-dtj="${y}"${DTSEL.includes(y)?' checked':''}> ${y}</label>`).join('')}</div>`;
+ const when=ds.length?ds.join(', '):`alle Jahre ${years[0]}–${years[years.length-1]}`;
+ const boxes=`<div class="top dtj"><label><input type="checkbox" id="dtj-all"${ds.length?'':' checked'}> <b>Alle</b></label>${years.map(y=>`<label><input type="checkbox" data-dtj="${y}"${ds.includes(y)?' checked':''}> ${y}</label>`).join('')}</div>`;
  const rows=g.length?[...g.map((x,i)=>`<tr><td>${i+1}.</td><td>${esc(x.n)}</td><td>${x.a}</td><td>${x.s}</td><td class="cv"><b>${dtN1(x.avg)}</b></td><td>${x.y0==x.y1?x.y0:x.y0+'–'+x.y1}</td></tr>`),
   `<tr class="sum"><td></td><td><b>Club</b></td><td><b>${RS.length}</b></td><td><b>${dtSum(RS)}</b></td><td class="cv"><b>${dtN1(dtAvg(RS))}</b></td><td></td></tr>`]:['<tr><td colspan="6" class="mu">Keine Ergebnisse.</td></tr>'];
  return`<h2 id="dt-ges">Schnitt gesamt pro Kegler <span class="mu">Zeitraum: ${when}</span></h2>${boxes}${dtT(['Rang','Name','Teilnahmen','Summe','Schnitt gesamt','Jahre'],rows)}`}
 document.addEventListener('change',e=>{
  const t=e.target;if(!t.closest||!t.closest('#dort'))return;
  if(t.id=='dtj-all'||t.dataset.dtj){
-  if(t.id=='dtj-all')DTSEL=[];else{const y=+t.dataset.dtj;DTSEL=t.checked?[...DTSEL,y].sort((a,b)=>a-b):DTSEL.filter(x=>x!=y)}
   const R=dtData(),years=[...new Set(R.map(r=>r.y))].sort((a,b)=>a-b);
+  if(DTSEL==null)DTSEL=[dtDef(years)];
+  if(t.id=='dtj-all')DTSEL=[];else{const y=+t.dataset.dtj;DTSEL=t.checked?[...DTSEL,y].sort((a,b)=>a-b):DTSEL.filter(x=>x!=y)}
   $('#dt-gesbox').innerHTML=dtGes(R,years);if(typeof sortTables==='function')sortTables();compact('dt-ges',[3,5]);
   const f=DTSEL.length&&t.dataset.dtj?$('#dort [data-dtj="'+t.dataset.dtj+'"]'):$('#dtj-all');if(f)f.focus({preventScroll:true})}});
 document.addEventListener('change',e=>{if(e.target.id=='dty'){DTY=e.target.value;dortmunder();const s=$('#dty');if(s)s.focus({preventScroll:true})}});
