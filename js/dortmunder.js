@@ -1,7 +1,7 @@
 // Hauptseite „Dortmunder“: Auswertung aller Dortmunder-Ergebnisse.
 // Quellen: DT_XL (Excel 2000–2025, js/dortmunder-historie-data.js) und ab 2026 die über die Eingabe gespeicherten Abende (HIST[].blatt).
 // „x“ = nicht dabei gewesen. Einträge mit 0 Punkten (angekreuzt, aber nichts eingetragen) zählen nicht als Ergebnis.
-let DTY='',DTSEL=[]; // DTSEL: angehakte Jahre für die Gesamtübersicht, leer = alle Jahre
+let DTY='',DTSEL=[],DTSCH=null; // DTSEL: angehakte Jahre für die Gesamtübersicht, leer = alle Jahre; DTSCH: Spalte „Schnitt“ der Jahrestabelle
 const dtName=n=>/^andr[eé]$/i.test(String(n).trim())?'Trunsen':/^petzi$/i.test(String(n).trim())?'Pätzi':String(n).trim();
 const dtN1=v=>(+v).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
 const dtT=(hd,rows)=>`<div class="w"><table><tr>${hd.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.join('')}</table></div>`;
@@ -29,6 +29,8 @@ function dortmunder(){
  // 1. Tabelle eines Jahres: Abende 1–13, Summe, Schnitt
  const nm=[...new Set(RY.map(r=>r.n))].sort((a,b)=>a.localeCompare(b,'de'));
  const e=Array.from({length:nE},(_,i)=>i+1);
+ // Tabelle beim Aufruf nach „Schnitt“ sortieren; bleibt bei Jahreswechsel auf „Schnitt“, solange keine andere Spalte gewählt wurde.
+ if(SRT['dt-tab']==null||SRT['dt-tab']===DTSCH)SRT['dt-tab']=e.length+2;DTSCH=e.length+2;
  const t1=dtT(['Name',...e,'Summe','Schnitt'],[...nm.map(n=>{const a=RY.filter(r=>r.n==n);
   return`<tr><td>${esc(n)}</td>${e.map(i=>{const r=a.find(x=>x.e==i);return`<td>${r?r.v:'x'}</td>`}).join('')}<td><b>${dtSum(a)}</b></td><td class="cv"><b>${dtN1(dtAvg(a))}</b></td></tr>`}),
   `<tr class="sum"><td><b>Schnitt Club</b></td>${e.map(i=>{const a=RY.filter(r=>r.e==i);return`<td><b>${a.length?dtN1(dtAvg(a)):''}</b></td>`}).join('')}<td><b>${dtSum(RY)}</b></td><td class="cv"><b>${dtN1(dtAvg(RY))}</b></td></tr>`]);
