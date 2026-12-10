@@ -515,6 +515,8 @@ table.zw th:nth-child(-n+2),table.zw td:nth-child(-n+2){text-align:left}
 .dtcv text.cll{fill:var(--ink);font-weight:700}
 .dtcv .cl{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:6 5}
 .dtcv circle{stroke:var(--card);stroke-width:1.5}
+.dtcv circle.pt{stroke-width:2;fill-opacity:.9}
+.dttip em{font-style:normal;color:#b3b3b3}
 .dtnone{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--mu)}
 .dttip{position:absolute;top:8px;width:220px;max-width:calc(100% - 16px);pointer-events:none;background:#141414;color:#fff;border-radius:var(--r-m);padding:10px 12px;box-shadow:var(--sh-2);font-size:13px;z-index:5}
 .dttip b.t{display:block;color:var(--lime);margin-bottom:6px}
