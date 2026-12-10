@@ -80,7 +80,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('change',e=>{if(e.target.id=='dty'){DTY=e.target.value;dortmunder();const s=$('#dty');if(s)s.focus({preventScroll:true})}});
 // ---------- Diagramme (Rubriken „Tabelle“ und „Schnitt pro Jahr“) ----------
 // DTV: Ansicht je Rubrik (tab = Tabelle, dia = Diagramm). DTM: Darstellung des Jahresverlaufs (rank = Platzierung gesamt, pts = Punkte je Spieltag).
-// DTS: gewählte Mitspieler je Diagramm, null = alle. DTCH: Daten der Diagramme zum Zeichnen.
+// DTS: gewählte Mitspieler je Diagramm, null = alle, [] = keiner. „Alle“ schaltet um: alle an, oder alle aus, wenn schon alle an sind. DTCH: Daten der Diagramme zum Zeichnen.
 let DTV={tab:'tab',jahr:'tab'},DTM='rank';const DTS={tab:null,jahr:null},DTCH={};
 const DT_PAL=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948','#0e8fa3','#8b5a2b','#a93fc4','#6d8f00','#5d7f99'];
 // Aktuelle Mitglieder laut Mitgliederliste; ohne Liste (nicht geladen) die Kegler des letzten Jahres.
@@ -164,7 +164,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.dtv){const[id,v]=b.dataset.dtv.split(':');DTV[id]=v;key=`[data-dtv="${b.dataset.dtv}"]`}
  else if(b.dataset.dtm){DTM=b.dataset.dtm;key=`[data-dtm="${DTM}"]`}
  else{const id=b.dataset.dtc,n=b.dataset.n,all=DTCH[id].names;
-  if(n=='*')DTS[id]=null;else{const s=DTS[id]||all.slice();DTS[id]=s.includes(n)?s.filter(x=>x!=n):[...s,n];if(all.every(x=>DTS[id].includes(x)))DTS[id]=null}
+  if(n=='*')DTS[id]=DTS[id]?null:[];else{const s=DTS[id]||all.slice();DTS[id]=s.includes(n)?s.filter(x=>x!=n):[...s,n];if(all.every(x=>DTS[id].includes(x)))DTS[id]=null}
   key=`[data-dtc="${id}"][data-n="${CSS.escape(n)}"]`}
  dortmunder();const f=$('#dort '+key);if(f)f.focus({preventScroll:true})});
 let dtRz=0;addEventListener('resize',()=>{clearTimeout(dtRz);dtRz=setTimeout(()=>{const d=$('#dort');if(d&&d.offsetParent)dtDraw()},150)});
