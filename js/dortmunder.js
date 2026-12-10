@@ -44,16 +44,21 @@ function dortmunder(){
   `<tr class="sum"><td><b>Gesamt</b></td><td><b>${new Set(R.map(r=>r.y+'-'+r.e)).size}</b></td><td><b>${R.length}</b></td><td></td><td><b>${dtSum(R)}</b></td><td class="cv"><b>${dtN1(dtAvg(R))}</b></td></tr>`]);
  // 6./7. Rekorde und Minusrekorde (Top/Flop 10 Einzelwerte, Gleichstände am Ende der Liste zählen mit)
  const rk=l=>dtT(['Rang','Name','Punkte','Jahr / Abend'],l.map(r=>`<tr><td>${r.rang}.</td><td>${esc(r.n)}</td><td class="cv"><b>${r.v}</b></td><td>${dtWhen(r)}</td></tr>`));
+ // Diagramme (nur aktuelle Mitglieder; Platzierung und Schnitt Club zählen weiter alle Kegler)
+ const cur=dtCur(R,years),col=dtCol(cur);
+ DTCH.tab=dtModelTab(RY,nm,cur,col);DTCH.jahr=dtModelJahr(R,years,cur,col);
  el.innerHTML=`<h2 id="dt-tab">Dortmunder <span class="mu">${years[0]}–${years[years.length-1]}: ${R.length} Einzelergebnisse an ${new Set(R.map(r=>r.y+'-'+r.e)).size} Abenden</span></h2>`
- +`<div class="top"><label>Jahr <select id="dty">${[...years].reverse().map(y=>`<option${y==Y?' selected':''}>${y}</option>`).join('')}</select></label></div>${t1}`
- +`<h2 id="dt-jahr">Schnitt pro Jahr pro Kegler</h2>${t2}`
+ +`<div class="top"><label>Jahr <select id="dty">${[...years].reverse().map(y=>`<option${y==Y?' selected':''}>${y}</option>`).join('')}</select></label>${dtViewSw('tab')}</div>`
+ +(DTV.tab=='dia'?dtCard('tab',`Verlauf ${Y}`):t1)
+ +`<h2 id="dt-jahr">Schnitt pro Jahr pro Kegler</h2><div class="top">${dtViewSw('jahr')}</div>`
+ +(DTV.jahr=='dia'?dtCard('jahr','Schnitt pro Jahr'):t2)
  +`<div id="dt-gesbox">${dtGes(R,years)}</div>`
  +`<h2 id="dt-mm">Maximum und Minimum pro Kegler</h2>${t4}`
  +`<h2 id="dt-club">Schnitt des Clubs pro Jahr</h2>${t5}`
  +`<h2 id="dt-rek">Rekorde</h2>${rk(dtRank(R,true))}`
  +`<h2 id="dt-min">Minusrekorde</h2>${rk(dtRank(R,false))}`;
  if(typeof sortTables==='function')sortTables();
- compact('dt-tab',e.map(i=>i));compact('dt-ges',[3,5]);compact('dt-club',[2,3,4]);sub()}
+ compact('dt-tab',e.map(i=>i));compact('dt-ges',[3,5]);compact('dt-club',[2,3,4]);dtDraw();sub()}
 // Gesamtübersicht: Schnitt pro Kegler über alle oder über einzeln angehakte Jahre.
 function dtGes(R,years){
  const sel=DTSEL.length?DTSEL:years,RS=R.filter(r=>sel.includes(r.y)),names=[...new Set(RS.map(r=>r.n))].sort((a,b)=>a.localeCompare(b,'de'));
@@ -71,3 +76,92 @@ document.addEventListener('change',e=>{
   $('#dt-gesbox').innerHTML=dtGes(R,years);if(typeof sortTables==='function')sortTables();compact('dt-ges',[3,5]);
   const f=DTSEL.length&&t.dataset.dtj?$('#dort [data-dtj="'+t.dataset.dtj+'"]'):$('#dtj-all');if(f)f.focus({preventScroll:true})}});
 document.addEventListener('change',e=>{if(e.target.id=='dty'){DTY=e.target.value;dortmunder();const s=$('#dty');if(s)s.focus({preventScroll:true})}});
+// ---------- Diagramme (Rubriken „Tabelle“ und „Schnitt pro Jahr“) ----------
+// DTV: Ansicht je Rubrik (tab = Tabelle, dia = Diagramm). DTM: Darstellung des Jahresverlaufs (rank = Platzierung gesamt, pts = Punkte je Spieltag).
+// DTS: gewählte Mitspieler je Diagramm, null = alle. DTCH: Daten der Diagramme zum Zeichnen.
+let DTV={tab:'tab',jahr:'tab'},DTM='rank';const DTS={tab:null,jahr:null},DTCH={};
+const DT_PAL=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948','#0e8fa3','#8b5a2b','#a93fc4','#6d8f00','#5d7f99'];
+// Aktuelle Mitglieder laut Mitgliederliste; ohne Liste (nicht geladen) die Kegler des letzten Jahres.
+function dtCur(R,years){
+ const m=[...(MEM.liste||[]),...(MEM.weitere||[])].map(dtName),all=new Set(R.map(r=>r.n));
+ const c=m.filter(n=>all.has(n));
+ return[...new Set(c.length?c:R.filter(r=>r.y==years[years.length-1]).map(r=>r.n))].sort((a,b)=>a.localeCompare(b,'de'))}
+const dtCol=cur=>Object.fromEntries(cur.map((n,i)=>[n,DT_PAL[i%DT_PAL.length]]));
+const dtRange=(a,b,s)=>{const r=[];for(let v=a;v<=b;v+=s)r.push(v);return r};
+function dtModelTab(RY,nm,cur,col){
+ const nP=Math.max(...RY.map(r=>r.e)),ab=Array.from({length:nP},(_,i)=>i+1);
+ const pts=Object.fromEntries(nm.map(n=>[n,ab.map(i=>{const r=RY.find(x=>x.n==n&&x.e==i);return r?r.v:null})]));
+ const cum=Object.fromEntries(nm.map(n=>{let s=0;return[n,pts[n].map(v=>s+=v||0)]}));
+ const rank=Object.fromEntries(nm.map(n=>[n,ab.map((_,i)=>1+nm.filter(o=>cum[o][i]>cum[n][i]).length)]));
+ const club=ab.map(i=>{const a=RY.filter(r=>r.e==i);return a.length?Math.round(dtAvg(a)*10)/10:null});
+ const names=cur.filter(n=>nm.includes(n)),rk=DTM=='rank',vmax=Math.max(...RY.map(r=>r.v)),pmax=Math.max(100,Math.ceil(vmax/20)*20);
+ const series=names.map(n=>({n,c:col[n],vals:rk?rank[n]:pts[n]}));
+ return{id:'tab',labels:ab.map(String),names,col,series,club:rk?null:club,invert:rk,min:rk?1:0,max:rk?nm.length:pmax,
+  ticks:rk?dtRange(1,nm.length,nm.length>15?2:1):dtRange(0,pmax,20),fmt:v=>rk?v+'.':String(v),tfmt:v=>rk?v+'.':String(v),
+  tip:i=>(rk?'Tabelle nach Spieltag ':'Punkte an Spieltag ')+(i+1),aria:rk?'Platzierung in der Jahrestabelle nach Spieltag':'Punkte je Spieltag',
+  note:rk?'Platz in der Jahrestabelle (Summe aller Punkte) nach jedem Spieltag, Platz 1 oben.':'Erreichte Punkte je Spieltag, kein Punkt = nicht dabei. Gestrichelt: Schnitt Club.'}}
+function dtModelJahr(R,years,cur,col){
+ const avg=(n,y)=>{const a=R.filter(r=>r.n==n&&r.y==y);return a.length?Math.round(dtAvg(a)*10)/10:null};
+ const series=cur.map(n=>({n,c:col[n],vals:years.map(y=>avg(n,y))}));
+ const club=years.map(y=>Math.round(dtAvg(R.filter(r=>r.y==y))*10)/10);
+ const v=[...series.flatMap(s=>s.vals),...club].filter(x=>x!=null),mn=Math.floor((Math.min(...v)-2)/10)*10,mx=Math.ceil((Math.max(...v)+2)/10)*10;
+ return{id:'jahr',labels:years.map(String),lw:36,names:cur,col,series,club,min:mn,max:mx,ticks:dtRange(mn,mx,10),fmt:dtN1,tfmt:String,
+  tip:i=>'Schnitt '+years[i],aria:'Schnitt pro Jahr pro Kegler',note:'Schnitt pro Abend und Jahr. Lücke = in dem Jahr nicht gespielt. Gestrichelt: Schnitt Club.'}}
+const dtViewSw=id=>`<div class="seg dtseg" role="group" aria-label="Ansicht">${[['tab','Tabelle'],['dia','Diagramm']].map(([k,l])=>`<button type="button" data-dtv="${id}:${k}" aria-pressed="${DTV[id]==k}"${DTV[id]==k?' class="on"':''}>${l}</button>`).join('')}</div>`;
+function dtCard(id,title){
+ const m=DTCH[id],sel=DTS[id],on=n=>!sel||sel.includes(n);
+ const sw=id=='tab'?`<div class="seg dtseg" role="group" aria-label="Darstellung">${[['rank','Platzierung gesamt'],['pts','Punkte je Spieltag']].map(([k,l])=>`<button type="button" data-dtm="${k}" aria-pressed="${DTM==k}"${DTM==k?' class="on"':''}>${l}</button>`).join('')}</div>`
+  :'';
+ const chips=`<div class="dtchips" role="group" aria-label="Mitspieler auswählen"><button type="button" class="dtchip all" data-dtc="${id}" data-n="*" aria-pressed="${!sel}">Alle</button>`
+  +m.names.map(n=>`<button type="button" class="dtchip" data-dtc="${id}" data-n="${esc(n)}" aria-pressed="${on(n)}" style="--c:${m.col[n]}"><span class="d"></span>${esc(n)}</button>`).join('')+'</div>';
+ return`<section class="dtc" aria-label="${esc(title)}"><div class="dtc-h"><h3>${esc(title)}</h3>${sw}</div>${chips}`
+  +`<div class="dtcv" data-ch="${id}"></div><p class="mu">${m.note}</p></section>`}
+// Schnitt Club: Beschriftung mit Wert am Ende der gestrichelten Linie (wie Vorschlag C).
+function dtClubLbl(m,X,Y,narrow){
+ if(!m.club)return'';let i=-1;m.club.forEach((v,k)=>{if(v!=null)i=k});if(i<0)return'';
+ const x=X(i)+10,y=Y(m.club[i]);
+ return`<text x="${x.toFixed(1)}" y="${(y-2).toFixed(1)}" class="cll">${narrow?'Ø Club':'Schnitt Club'}</text><text x="${x.toFixed(1)}" y="${(y+12).toFixed(1)}" class="cll">${dtN1(m.club[i])}</text>`}
+// Zeichnet alle sichtbaren Diagramme passend zur aktuellen Breite.
+function dtDraw(){document.querySelectorAll('#dort .dtcv[data-ch]').forEach(el=>{const m=DTCH[el.dataset.ch];if(m)dtSvg(el,m)})}
+function dtSvg(el,m){
+ const W=Math.round(el.clientWidth);if(!W)return;
+ const sel=DTS[m.id],narrow=W<560,H=narrow?300:380,L=narrow?38:50,Rp=m.club?(narrow?58:104):(narrow?10:18),T=14,B=34,w=W-L-Rp,h=H-T-B,nx=m.labels.length;
+ const X=i=>L+(nx<2?w/2:i*w/(nx-1)),Y=v=>T+(m.invert?(v-m.min)/(m.max-m.min):(m.max-v)/(m.max-m.min))*h,f=x=>x.toFixed(1);
+ const every=Math.max(1,Math.ceil(nx*(m.lw||26)/w));
+ const S=m.series.filter(s=>!sel||sel.includes(s.n));
+ const path=v=>{let d='',p=false;v.forEach((y,i)=>{if(y==null){p=false;return}d+=(p?'L':'M')+f(X(i))+' '+f(Y(y));p=true});return d};
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${m.aria}">`
+  +m.ticks.map(t=>`<line x1="${L}" x2="${L+w}" y1="${f(Y(t))}" y2="${f(Y(t))}" class="g"/><text x="${L-10}" y="${f(Y(t)+4)}" text-anchor="end">${m.tfmt(t)}</text>`).join('')
+  +m.labels.map((l,i)=>i%every&&i!=nx-1?'':`<text x="${f(X(i))}" y="${T+h+22}" text-anchor="middle">${l}</text>`).join('')
+  +`<line class="hl" x1="0" x2="0" y1="${T}" y2="${T+h}" visibility="hidden"/>`
+  +(m.club?`<path d="${path(m.club)}" class="cl"/>`:'')
+  +S.map(x=>`<path d="${path(x.vals)}" stroke="${x.c}" class="ln"/>`).join('')
+  +S.map(x=>x.vals.map((v,i)=>v==null?'':`<circle cx="${f(X(i))}" cy="${f(Y(v))}" r="3.2" fill="${x.c}"/>`).join('')).join('')
+  +dtClubLbl(m,X,Y,narrow)+'</svg>';
+ if(!S.length)s+='<p class="dtnone">Keine Mitspieler gewählt.</p>';
+ el.innerHTML=s+'<div class="dttip" hidden></div>';
+ el._dt={W,xs:m.labels.map((_,i)=>X(i)),S,m}}
+// Hinweis mit den Werten zum Spieltag bzw. Jahr unter dem Zeiger (Maus und Touch).
+function dtHover(el,cx){
+ const d=el._dt;if(!d)return;const r=el.getBoundingClientRect(),x=(cx-r.left)*d.W/r.width;
+ let i=0;d.xs.forEach((v,k)=>{if(Math.abs(v-x)<Math.abs(d.xs[i]-x))i=k});
+ const m=d.m,rows=d.S.filter(s=>s.vals[i]!=null).map(s=>({n:s.n,c:s.c,v:s.vals[i]})).sort((a,b)=>m.invert?a.v-b.v:b.v-a.v);
+ if(m.club&&m.club[i]!=null)rows.push({n:'Schnitt Club',c:'#0d0d0d',v:m.club[i],club:1});
+ const hl=el.querySelector('.hl'),tp=el.querySelector('.dttip');
+ hl.setAttribute('x1',d.xs[i]);hl.setAttribute('x2',d.xs[i]);hl.setAttribute('visibility','visible');
+ tp.innerHTML=`<b class="t">${m.tip(i)}</b>`+(rows.length?rows.map(o=>`<div><i style="background:${o.c}"></i><span>${esc(o.n)}</span><b>${o.club?dtN1(o.v):m.fmt(o.v)}</b></div>`).join(''):'<div>Keine Werte</div>');
+ tp.hidden=false;const px=d.xs[i]*r.width/d.W,tw=tp.offsetWidth;
+ tp.style.left=Math.max(0,px+16+tw>r.width?px-16-tw:px+16)+'px'}
+function dtHide(el){const tp=el.querySelector('.dttip'),hl=el.querySelector('.hl');if(tp)tp.hidden=true;if(hl)hl.setAttribute('visibility','hidden')}
+document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('#dort .dtcv');document.querySelectorAll('#dort .dtcv').forEach(x=>{if(x!=el)dtHide(x)});if(el)dtHover(el,e.clientX)});
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('#dort .dtcv');if(el)dtHover(el,e.clientX)});
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('#dort [data-dtv],#dort [data-dtm],#dort [data-dtc]');if(!b)return;
+ let key;
+ if(b.dataset.dtv){const[id,v]=b.dataset.dtv.split(':');DTV[id]=v;key=`[data-dtv="${b.dataset.dtv}"]`}
+ else if(b.dataset.dtm){DTM=b.dataset.dtm;key=`[data-dtm="${DTM}"]`}
+ else{const id=b.dataset.dtc,n=b.dataset.n,all=DTCH[id].names;
+  if(n=='*')DTS[id]=null;else{const s=DTS[id]||all.slice();DTS[id]=s.includes(n)?s.filter(x=>x!=n):[...s,n];if(all.every(x=>DTS[id].includes(x)))DTS[id]=null}
+  key=`[data-dtc="${id}"][data-n="${CSS.escape(n)}"]`}
+ dortmunder();const f=$('#dort '+key);if(f)f.focus({preventScroll:true})});
+let dtRz=0;addEventListener('resize',()=>{clearTimeout(dtRz);dtRz=setTimeout(()=>{const d=$('#dort');if(d&&d.offsetParent)dtDraw()},150)});

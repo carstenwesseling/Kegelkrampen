@@ -491,3 +491,33 @@ table.zw tr.out td{color:var(--mu,#777)}
 .zw-k .ic{width:18px;height:18px}
 .zw-c{font-weight:600}
 table.zw th:nth-child(-n+2),table.zw td:nth-child(-n+2){text-align:left}
+/* Dortmunder – Diagramme (Tabelle / Diagramm) */
+.dtseg button{padding:0 16px}
+.dtseg button.on{background:var(--lime);color:#000;font-weight:700}
+.dtseg button.on:hover{background:#e3fd73}
+.dtc{background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--sh-1);padding:16px 18px 12px;margin:12px 0}
+.dtc-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.dtc-h h3{margin:0;font-size:20px}
+.dtc>.mu{margin:4px 0 0;font-size:13px}
+.dtchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.dtchip{--c:var(--ink);min-height:40px;padding:0 14px 0 10px;font-size:14px;font-weight:500;color:var(--mu)}
+.dtchip .d{width:12px;height:12px;border-radius:50%;border:2px solid var(--c);flex:none}
+.dtchip[aria-pressed=true]{color:var(--fg);font-weight:700;border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card))}
+.dtchip[aria-pressed=true] .d{background:var(--c)}
+.dtchip.all{padding:0 16px;font-weight:700;color:var(--fg)}
+.dtchip.all[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.dtcv{position:relative;min-height:300px}
+.dtcv svg{display:block;width:100%;height:auto;touch-action:pan-y;font:12px var(--f-b)}
+.dtcv text{fill:var(--mu)}
+.dtcv .g{stroke:var(--line)}
+.dtcv .hl{stroke:var(--ink);stroke-dasharray:3 3}
+.dtcv .ln{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.dtcv text.cll{fill:var(--ink);font-weight:700}
+.dtcv .cl{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:6 5}
+.dtcv circle{stroke:var(--card);stroke-width:1.5}
+.dtnone{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--mu)}
+.dttip{position:absolute;top:8px;width:220px;max-width:calc(100% - 16px);pointer-events:none;background:#141414;color:#fff;border-radius:var(--r-m);padding:10px 12px;box-shadow:var(--sh-2);font-size:13px;z-index:5}
+.dttip b.t{display:block;color:var(--lime);margin-bottom:6px}
+.dttip div{display:flex;align-items:center;gap:8px;padding:1px 0}
+.dttip i{width:10px;height:10px;border-radius:50%;flex:none}
+.dttip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
