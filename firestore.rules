@@ -75,10 +75,15 @@ service cloud.firestore {
     }
 
     // Umfrage: Jedes Mitglied mit PIN-Zugang (auch Stufe „Lesen“) darf nur die eigene Antwort setzen oder löschen
-    // (votes.<eigener Name>: 'dabei' | 'rein' | 'nein' | null). Alle anderen Einträge bleiben unverändert.
+    // (votes.<eigener Name>: 'dabei' | 'rein' | 'nein' | null) und dazu den Zeitpunkt der Antwort
+    // (zeit.<eigener Name>: Serverzeit oder null, für die Reihenfolge der Abstimmung). Alle anderen Einträge bleiben unverändert.
     function umfrageEigeneAntwort() {
       return isMember()
-        && request.resource.data.keys().hasOnly(['votes'])
+        && request.resource.data.keys().hasOnly(['votes', 'zeit'])
+        && (resource == null
+          ? request.resource.data.get('zeit', {}).keys().hasOnly([accessDoc().name])
+          : request.resource.data.get('zeit', {}).diff(resource.data.get('zeit', {})).affectedKeys().hasOnly([accessDoc().name]))
+        && request.resource.data.get('zeit', {}).get(accessDoc().name, null) in [null, request.time]
         && (resource == null
           ? request.resource.data.votes.keys().hasOnly([accessDoc().name])
           : request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasOnly([accessDoc().name]))
