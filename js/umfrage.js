@@ -1,20 +1,23 @@
 // Umfrage vor dem Abend (über „Anwesenheit“ in der Eingabe) und Freigabeliste für Bearbeiter.
-// Umfrage: Dokument state/umfrage = {votes:{<Name>:'dabei'|'rein'|'nein'}}. Lesen darf jeder (Stand auf der Startseite, auch ausgeloggt).
+// Umfrage: Dokument state/umfrage = {votes:{<Name>:'dabei'|'rein'|'nein'},zeit:{<Name>:Zeitpunkt der ersten Antwort}}.
+// Aus zeit ergibt sich die Reihenfolge der Abstimmung (Zahl hinter dem Namen). Lesen darf jeder (Stand auf der Startseite, auch ausgeloggt).
 // Schreiben: jedes angemeldete Mitglied die eigene Antwort, Bearbeiter (EDT) die Antworten aller – bis der Abend gespeichert wird
 // (dann wird die Umfrage zurückgesetzt). Siehe firestore.rules.
 // Freigabe: Dokumente editors/<google-mail>; nur der Besitzer pflegt sie (Mitglieder-Tab), siehe firestore.rules.
 const UMF_COLS=[['dabei','Dabei'],['rein','Schmeisse einen rein'],['nein','Kann leider nicht']];
-let UMF={},UMF_OK=false,UMF_HINT=false; // UMF_OK: Umfrage wurde gelesen; UMF_HINT: Hinweis „noch nicht ausgefüllt“ wurde schon als Meldung gezeigt
+let UMF={},UMF_T={},UMF_OK=false,UMF_HINT=false; // UMF_OK: Umfrage wurde gelesen; UMF_HINT: Hinweis „noch nicht ausgefüllt“ wurde schon als Meldung gezeigt
 // Eigener Eintrag des angemeldeten Mitglieds in der Mitgliederliste (null: nicht angemeldet oder Name nicht in der Liste).
 const umfMe=()=>{if(!VIEW||!ME||!ME.name)return null;return MEM.liste.find(n=>norm(n)==norm(ME.name))||null};
 const umfOpenMe=()=>{const n=umfMe();return !!n&&UMF_OK&&!UMF[n]};
 const umfCan=n=>!!db&&!!n&&(EDT||n===umfMe());
 const umfCount=()=>{const c={dabei:0,rein:0,nein:0};MEM.liste.forEach(n=>{if(c[UMF[n]]!=null)c[UMF[n]]++});return c};
+// Reihenfolge der Abstimmung: Name -> 1, 2, 3 … (nach Zeitpunkt der ersten Antwort; Antworten ohne Zeitpunkt, z. B. von vor der Einführung, bekommen keine Zahl).
+const umfRank=()=>{const r={};MEM.liste.filter(n=>UMF[n]&&UMF_T[n]!=null).sort((a,b)=>UMF_T[a]-UMF_T[b]).forEach((n,i)=>r[n]=i+1);return r};
 const UMF_SH={dabei:'Dabei',rein:'Rein',nein:'Nein'};
 function umfInner(){
- const c=umfCount(),open=MEM.liste.length-c.dabei-c.rein-c.nein;
+ const c=umfCount(),open=MEM.liste.length-c.dabei-c.rein-c.nein,rk=umfRank();
  return `<p class="pills"><span class="tag ok">Dabei ${c.dabei}</span><span class="tag">Schmeisse einen rein ${c.rein}</span><span class="tag">Kann leider nicht ${c.nein}</span>${open>0?`<span class="tag mu">noch offen ${open}</span>`:''}</p>`
- +`<ul class="umf-l">${MEM.liste.map((n,i)=>`<li><span class="umn">${esc(n)}${n===umfMe()?' <span class="tag">du</span>':''}</span>${umfCan(n)?`<span class="seg" role="group" aria-label="${esc(n)}">${UMF_COLS.map(([k,l])=>`<button type="button" class="${k}${UMF[n]==k?' on':''}" data-um="${i}" data-v="${k}" aria-pressed="${UMF[n]==k}" title="${l}">${UMF[n]==k?icon('check'):''}<span class="lf">${l}</span><span class="ls">${UMF_SH[k]}</span></button>`).join('')}</span>`:`<span class="tag${UMF[n]=='dabei'?' ok':''}">${UMF[n]?UMF_COLS.find(x=>x[0]==UMF[n])[1]:'keine Antwort'}</span>`}</li>`).join('')}</ul>`
+ +`<ul class="umf-l">${MEM.liste.map((n,i)=>`<li><span class="umn">${esc(n)}${rk[n]?` <span class="umf-nr" title="${rk[n]}. Antwort in der Umfrage" aria-label="${rk[n]}. Antwort">${rk[n]}</span>`:''}${n===umfMe()?' <span class="tag">du</span>':''}</span>${umfCan(n)?`<span class="seg" role="group" aria-label="${esc(n)}">${UMF_COLS.map(([k,l])=>`<button type="button" class="${k}${UMF[n]==k?' on':''}" data-um="${i}" data-v="${k}" aria-pressed="${UMF[n]==k}" title="${l}">${UMF[n]==k?icon('check'):''}<span class="lf">${l}</span><span class="ls">${UMF_SH[k]}</span></button>`).join('')}</span>`:`<span class="tag${UMF[n]=='dabei'?' ok':''}">${UMF[n]?UMF_COLS.find(x=>x[0]==UMF[n])[1]:'keine Antwort'}</span>`}</li>`).join('')}</ul>`
  +(EDT?`<div class="top"><button type="button" class="pri" id="um-an">${icon('check')}Alle „Dabei“ als anwesend markieren</button><button type="button" id="um-rs">Umfrage zurücksetzen</button><span class="mu" id="um-ms"></span></div>`:'')}
 // Stand der Umfrage als Kurzzeilen (Startseite, auch ausgeloggt). Leer, solange die Umfrage nicht gelesen werden konnte.
 function umfPills(){
@@ -33,9 +36,12 @@ const umfDraw=()=>{const e=$('#umf');if(e)e.innerHTML=umfInner();if(typeof CUR!=
 const umfMsg=t=>toast(t);
 async function umfSet(n,v){
  if(!umfCan(n))return;
- const was=UMF[n];UMF[n]=v;umfDraw();
- try{await db.doc('state/umfrage').set({votes:{[n]:v}},{merge:true})}
- catch(e){UMF[n]=was;umfDraw();umfMsg('Speichern fehlgeschlagen: '+(e.message||e.code))}}
+ const was=UMF[n],wt=UMF_T[n],d={votes:{[n]:v}};
+ // Zeitpunkt nur bei der ersten Antwort setzen (ein Wechsel der Antwort behält den Platz), beim Zurücknehmen löschen.
+ if(v&&!was)d.zeit={[n]:firebase.firestore.FieldValue.serverTimestamp()};else if(!v)d.zeit={[n]:null};
+ UMF[n]=v;if(d.zeit)UMF_T[n]=v?Date.now():null;umfDraw();
+ try{await db.doc('state/umfrage').set(d,{merge:true})}
+ catch(e){UMF[n]=was;UMF_T[n]=wt;umfDraw();umfMsg('Speichern fehlgeschlagen: '+(e.message||e.code))}}
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-um]');
  if(b){const n=MEM.liste[+b.dataset.um],v=b.dataset.v;if(n)umfSet(n,UMF[n]==v?null:v);return}
@@ -46,11 +52,12 @@ document.addEventListener('click',async e=>{
  if(uid=='um-rs'){
   if(!EDT||!db)return;
   if(!await confirmDlg('Umfrage zurücksetzen? Alle Antworten werden gelöscht.','Zurücksetzen'))return;
-  try{await db.doc('state/umfrage').set({votes:{}});UMF={};umfDraw();umfMsg('Umfrage wurde zurückgesetzt.')}catch(x){umfMsg('Zurücksetzen fehlgeschlagen: '+(x.message||x.code))}}});
+  try{await db.doc('state/umfrage').set({votes:{}});UMF={};UMF_T={};umfDraw();umfMsg('Umfrage wurde zurückgesetzt.')}catch(x){umfMsg('Zurücksetzen fehlgeschlagen: '+(x.message||x.code))}}});
 // Live-Aktualisierung, damit mehrere Mitglieder gleichzeitig abstimmen können.
 // Bei jeder Änderung der Umfrage wird „Runde bezahlt“ aus „Runden (+Trinkgeld)“ neu verteilt (das Feld ist nicht editierbar).
 function umfWatch(){
- try{db.doc('state/umfrage').onSnapshot(s=>{UMF=s.exists?clean((s.data()||{}).votes||{}):{};UMF_OK=true;umfDraw();
+ try{db.doc('state/umfrage').onSnapshot(s=>{const d=s.exists?s.data({serverTimestamps:'estimate'})||{}:{};UMF=clean(d.votes||{});
+  UMF_T={};Object.entries(d.zeit||{}).forEach(([n,t])=>{if(t&&t.toMillis)UMF_T[n]=t.toMillis()});UMF_OK=true;umfDraw();
   // Nach der Anmeldung einmal auf die offene Umfrage hinweisen (zusätzlich zum Hinweis in der Karte „Nächster Abend“).
   if(!UMF_HINT&&umfOpenMe()){UMF_HINT=true;toast('Du hast die Umfrage für das nächste Kegeln noch nicht ausgefüllt. Du findest sie auf der Startseite.','info')}
   if(EDT&&typeof rundeTeilen==='function'&&rundeTeilen()){if($('#kg'))upd();draft()}},()=>{})}catch(e){}}
