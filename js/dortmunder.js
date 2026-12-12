@@ -3,6 +3,7 @@
 // „x“ = nicht dabei gewesen. Einträge mit 0 Punkten (angekreuzt, aber nichts eingetragen) zählen nicht als Ergebnis.
 let DTY='',DTSEL=null,DTSCH=null; // DTY bzw. DTSEL leer/null = Standard (laufendes Jahr, ohne Daten dafür das neueste); DTSEL: angehakte Jahre für die Gesamtübersicht, [] = alle Jahre; DTSCH: Spalte „Schnitt“ der Jahrestabelle
 const dtName=n=>/^andr[eé]$/i.test(String(n).trim())?'Trunsen':/^petzi$/i.test(String(n).trim())?'Pätzi':String(n).trim();
+const DT_MINT=6; // Mindestzahl Teilnahmen im Jahr für „Bester“ in „Schnitt des Clubs pro Jahr“
 const dtN1=v=>(+v).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
 const dtT=(hd,rows)=>`<div class="w"><table><tr>${hd.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.join('')}</table></div>`;
 function dtData(){
@@ -42,8 +43,11 @@ function dortmunder(){
  const mm=names.map(n=>{const a=R.filter(r=>r.n==n),mx=a.reduce((p,r)=>r.v>p.v?r:p),mi=a.reduce((p,r)=>r.v<p.v?r:p);return{n,mx,mi}}).sort((a,b)=>b.mx.v-a.mx.v||a.n.localeCompare(b.n,'de'));
  const t4=dtT(['Name','Maximum','erreicht','Minimum','erreicht'],mm.map(x=>`<tr><td>${esc(x.n)}</td><td class="cv"><b>${x.mx.v}</b></td><td>${dtWhen(x.mx)}</td><td class="cv"><b>${x.mi.v}</b></td><td>${dtWhen(x.mi)}</td></tr>`));
  // 5. Schnitt des Clubs pro Jahr
- const t5=dtT(['Jahr','Abende','Teilnahmen','Ø Teilnehmer pro Abend','Summe','Schnitt Club'],[...years.map(y=>{const a=R.filter(r=>r.y==y),ab=new Set(a.map(r=>r.e)).size;return`<tr><td>${y}</td><td>${ab}</td><td>${a.length}</td><td>${dtN1(a.length/ab)}</td><td>${dtSum(a)}</td><td class="cv"><b>${dtN1(dtAvg(a))}</b></td></tr>`}),
-  `<tr class="sum"><td><b>Gesamt</b></td><td><b>${new Set(R.map(r=>r.y+'-'+r.e)).size}</b></td><td><b>${R.length}</b></td><td></td><td><b>${dtSum(R)}</b></td><td class="cv"><b>${dtN1(dtAvg(R))}</b></td></tr>`]);
+ // Bester Kegler des Jahres: höchster Schnitt unter allen mit mindestens DT_MINT Teilnahmen in dem Jahr (Gleichstand: alle Namen).
+ const dtBest=a=>{const g={};a.forEach(r=>(g[r.n]=g[r.n]||[]).push(r));const c=Object.entries(g).filter(([,l])=>l.length>=DT_MINT).map(([n,l])=>({n,v:dtAvg(l)}));
+  if(!c.length)return null;const mx=Math.max(...c.map(x=>x.v));return{n:c.filter(x=>x.v==mx).map(x=>x.n).sort((x,y)=>x.localeCompare(y,'de')).join(', '),v:mx}};
+ const t5=dtT(['Jahr','Abende','Teilnahmen','Ø Teilnehmer pro Abend','Summe','Schnitt Club','Bester','Schnitt Bester'],[...years.map(y=>{const a=R.filter(r=>r.y==y),ab=new Set(a.map(r=>r.e)).size,b=dtBest(a);return`<tr><td>${y}</td><td>${ab}</td><td>${a.length}</td><td>${dtN1(a.length/ab)}</td><td>${dtSum(a)}</td><td class="cv"><b>${dtN1(dtAvg(a))}</b></td><td>${b?esc(b.n):'–'}</td><td>${b?dtN1(b.v):''}</td></tr>`}),
+  `<tr class="sum"><td><b>Gesamt</b></td><td><b>${new Set(R.map(r=>r.y+'-'+r.e)).size}</b></td><td><b>${R.length}</b></td><td></td><td><b>${dtSum(R)}</b></td><td class="cv"><b>${dtN1(dtAvg(R))}</b></td><td></td><td></td></tr>`]);
  // 6./7. Rekorde und Minusrekorde (Top/Flop 10 Einzelwerte, Gleichstände am Ende der Liste zählen mit)
  const rk=l=>dtT(['Rang','Name','Punkte','Jahr / Abend'],l.map(r=>`<tr><td>${r.rang}.</td><td>${esc(r.n)}</td><td class="cv"><b>${r.v}</b></td><td>${dtWhen(r)}</td></tr>`));
  // Diagramme (nur aktuelle Mitglieder; Platzierung und Schnitt Club zählen weiter alle Kegler)
@@ -56,11 +60,11 @@ function dortmunder(){
  +(DTV.jahr=='dia'?dtCard('jahr','Schnitt pro Jahr'):t2)
  +`<div id="dt-gesbox">${dtGes(R,years)}</div>`
  +`<h2 id="dt-mm">Maximum und Minimum pro Kegler</h2>${t4}`
- +`<h2 id="dt-club">Schnitt des Clubs pro Jahr</h2>${t5}`
+ +`<h2 id="dt-club">Schnitt des Clubs pro Jahr <span class="mu">Bester: höchster Schnitt mit mindestens ${DT_MINT} Teilnahmen im Jahr</span></h2>${t5}`
  +`<h2 id="dt-rek">Rekorde</h2>${rk(dtRank(R,true))}`
  +`<h2 id="dt-min">Minusrekorde</h2>${rk(dtRank(R,false))}`;
  if(typeof sortTables==='function')sortTables();
- compact('dt-tab',e.map(i=>i));compact('dt-ges',[3,5]);compact('dt-club',[2,3,4]);dtDraw();sub()}
+ compact('dt-tab',e.map(i=>i));compact('dt-ges',[3,5]);compact('dt-club',[1,2,3,4]);dtDraw();sub()}
 // Gesamtübersicht: Schnitt pro Kegler über alle oder über einzeln angehakte Jahre.
 function dtGes(R,years){
  const ds=DTSEL||[dtDef(years)],sel=ds.length?ds:years,RS=R.filter(r=>sel.includes(r.y)),names=[...new Set(RS.map(r=>r.n))].sort((a,b)=>a.localeCompare(b,'de'));
