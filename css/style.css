@@ -524,3 +524,4 @@ table.zw th:nth-child(-n+2),table.zw td:nth-child(-n+2){text-align:left}
 .dttip div{display:flex;align-items:center;gap:8px;padding:1px 0}
 .dttip i{width:10px;height:10px;border-radius:50%;flex:none}
 .dttip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#blatt input::placeholder{color:var(--mu);opacity:.55;font-style:italic}

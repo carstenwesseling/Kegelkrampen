@@ -175,7 +175,7 @@ $('#blatt').addEventListener('input',e=>{const t=e.target;if(!t.dataset.bl)retur
  if(v!=null&&v>DMAX[k]){v=DMAX[k];t.value=v;toast(`Runde ${k+1}: höchstens ${v} Punkte.`)}
  a[k]=v;
  $('#bs'+t.dataset.i).textContent=n0(bsum(a));
- const av=$('#bav'+t.dataset.i),mx=$('#bmx'+t.dataset.i);if(av)av.textContent=dtAktSchnitt(r,dtJahresSchnitt());if(mx)mx.textContent=dtMoeglich(a);
+ const av=$('#bav'+t.dataset.i),mx=$('#bmx'+t.dataset.i);if(av)av.textContent=dtAktSchnitt(r,dtJahresSchnitt());if(mx)mx.textContent=dtMoeglich(a);const pr=$('#bpr'+t.dataset.i);if(pr)pr.textContent=dtProg(r,a);
  const z=$('#dmz');if(z)z.innerHTML=dmZwischen();
  autoKoenige();draft()});
 const colNav=e=>{
@@ -268,6 +268,22 @@ function dtAktSchnitt(r,AV){
 // Offen = Feld leer (eine eingetragene 0 gilt als geworfen).
 const dtMax=a=>{a=a||[];return bsum(a)+DMAX.reduce((s,m,k)=>blLeer(a[k])?s+m*(k+1):s,0)};
 const dtMoeglich=a=>n0(dtMax(a));
+// Prognose: gewichteter Schnitt je Kegler und Runde aus allen früheren Abenden mit Einzelwerten (über die Eingabe gespeichert;
+// Excel-Importe haben nur die Summe und zählen nicht). Neuester Abend Gewicht 1, jeder Abend davor × DT_GEW.
+// Ohne eigene Werte (z. B. Gäste) gilt der gewichtete Schnitt des Clubs für die Runde. DTP: Basis für die aktuelle Eingabe.
+const DT_GEW=0.85;let DTP={};
+function dtProgBasis(){
+ const H=HIST.filter(h=>h.date&&h.blatt&&h.blatt.length&&(!S.date||h.date<S.date)&&!(typeof dmFromExcel=='function'&&dmFromExcel(h))
+  &&h.blatt.some(b=>(b.v||[]).some((v,k)=>k>0&&+v>0))).sort((a,b)=>a.date<b.date?1:-1);
+ const acc={},add=(n,k,v,w)=>{const a=acc[n]=acc[n]||Array.from({length:7},()=>[0,0]);a[k][0]+=v*w;a[k][1]+=w};
+ H.forEach((h,j)=>{const w=Math.pow(DT_GEW,j);h.blatt.forEach(b=>{const n=typeof dtName=='function'?dtName(b.name):b.name;
+  (b.v||[]).slice(0,7).forEach((v,k)=>{if(blLeer(v))return;add(n,k,+v||0,w);add('\u0000club',k,+v||0,w)})})});
+ const m={};Object.entries(acc).forEach(([n,a])=>{m[n]=a.map(([s,w])=>w?s/w:null)});
+ return m}
+// Prognosewert je Runde (ohne Multiplikator) für Kegler r, null = keine Daten.
+const dtProgK=(r,k)=>{const n=typeof dtName=='function'?dtName(r.name):r.name,p=DTP[n],c=DTP['\u0000club'];return p&&p[k]!=null?p[k]:c?c[k]:null};
+// „Prognose“: aktuelle Summe plus Prognosewert × Spalte für jedes noch leere Feld (eingetragene 0 gilt als geworfen).
+const dtProg=(r,a)=>{a=a||[];let s=bsum(a),ok=true;DMAX.forEach((_,k)=>{if(blLeer(a[k])){const p=dtProgK(r,k);if(p==null)ok=false;else s+=p*(k+1)}});return ok?n0(Math.round(s)):''};
 // Zwischenstand Dortmunder (Eingabe): Rangliste nach aktueller Summe und wer rechnerisch noch Dortmunder-König werden kann
 // (mögliches Gesamtergebnis ≥ aktuell höchste Summe; Gleichstand zählt wie beim Dortmunder-König als König).
 function dmZwischen(){
@@ -282,9 +298,11 @@ function dmZwischen(){
  return`<h3 id="d-zw">Zwischenstand</h3><p class="mu">${fertig?'Alle Runden gespielt.':`Noch im Rennen um den Dortmunder-König: <b>${im.length}</b> von ${L.length}`}</p>`
  +`<div class="w"><table class="stack zw"><tr class="hd"><th>Platz</th><th>Name</th><th>Summe</th><th>Möglich</th><th>Chance</th></tr>${L.map(x=>`<tr${x.m<top?' class="out"':''}><td>${x.rk}.</td><td data-l="Name">${esc(x.n)}${x.g?' <span class="tag">Gast</span>':''}</td><td data-l="Summe"><b>${n0(x.s)}</b></td><td data-l="Möglich">${n0(x.m)}</td><td data-l="Chance">${st(x)}</td></tr>`).join('')}</table></div>`}
 function blatt(){
- const rows=byOrd(S.rows).filter(([r])=>r.c),AV=dtJahresSchnitt(),L='Aktueller Schnitt',LM='Mögliches Gesamtergebnis';
+ const rows=byOrd(S.rows).filter(([r])=>r.c),AV=dtJahresSchnitt(),L='Aktueller Schnitt',LM='Mögliches Gesamtergebnis',LP='Prognose';DTP=dtProgBasis();
+ const ph=(r,k)=>{const p=dtProgK(r,k);return p==null?'':` placeholder="${dtN1(p)}"`};
  $('#blatt').innerHTML='<h2 id="d-tab">Dortmunder</h2>'
- +(rows.length?`<div class="w"><table class="stack">${bheadDm(L,'Mögliches<br>Gesamtergebnis')}${rows.map(([r,i])=>{const a=S.blatt[r.name]||[];return`<tr><td>${esc(r.name)}${r.gast?' <span class="tag">Gast</span>':''}</td>${[0,1,2,3,4,5,6].map(k=>`<td data-l="${k+1} (×${k+1}) · max. ${DMAX[k]}"><input id="bl${i}_${k}" type="number" min="0" max="${DMAX[k]}" step="any" inputmode="decimal" enterkeyhint="next" data-bl="1" data-i="${i}" data-k="${k}" value="${blLeer(a[k])?'':a[k]}" aria-label="${k+1} (×${k+1})"></td>`).join('')}<td class="cv" data-l="Summe"><b id="bs${i}">${n0(bsum(a))}</b></td><td class="ro" data-l="${L}" id="bav${i}">${dtAktSchnitt(r,AV)}</td><td class="ro" data-l="${LM}" id="bmx${i}">${dtMoeglich(a)}</td></tr>`}).join('')}</table></div>`:emptyCard('Noch niemand ausgewählt.','<button type="button" class="pri" data-step="vor">Zur Anwesenheit</button>'))
+ +(rows.length?`<div class="w"><table class="stack">${bheadDm(L,'Mögliches<br>Gesamtergebnis',LP)}${rows.map(([r,i])=>{const a=S.blatt[r.name]||[];return`<tr><td>${esc(r.name)}${r.gast?' <span class="tag">Gast</span>':''}</td>${[0,1,2,3,4,5,6].map(k=>`<td data-l="${k+1} (×${k+1}) · max. ${DMAX[k]}"><input id="bl${i}_${k}" type="number" min="0" max="${DMAX[k]}" step="any" inputmode="decimal" enterkeyhint="next" data-bl="1" data-i="${i}" data-k="${k}" value="${blLeer(a[k])?'':a[k]}"${ph(r,k)} aria-label="${k+1} (×${k+1})"></td>`).join('')}<td class="cv" data-l="Summe"><b id="bs${i}">${n0(bsum(a))}</b></td><td class="ro" data-l="${L}" id="bav${i}">${dtAktSchnitt(r,AV)}</td><td class="ro" data-l="${LM}" id="bmx${i}">${dtMoeglich(a)}</td><td class="ro" data-l="${LP}" id="bpr${i}">${dtProg(r,a)}</td></tr>`}).join('')}</table></div>`
+  +'<p class="mu">Blasse Zahlen in leeren Feldern: Prognose aus dem gewichteten Schnitt aller früheren Abende (neuere zählen stärker). Einfach mit dem geworfenen Ergebnis überschreiben. „Prognose“ = Summe plus diese Werte für die noch leeren Felder.</p>':emptyCard('Noch niemand ausgewählt.','<button type="button" class="pri" data-step="vor">Zur Anwesenheit</button>'))
  +'<p class="note king" id="d-kon"'+(dkText()?'':' hidden')+'>'+icon('crown')+'<span id="dkm">'+dkText()+'</span></p>'
  +'<div id="dmz">'+dmZwischen()+'</div>'+stepNav('dm')}
 const DK=KL.indexOf('Dortmunder'),PK=KL.indexOf('Pumpen - König'),TK=KL.indexOf('TBTBBTB');
