@@ -117,6 +117,7 @@ function roLock(){
 function render(){
  if(LOADED&&!VIEW){$('#edit').innerHTML=eingabeHinweis();$('#blatt').hidden=true;$('#bt').hidden=true;sub();if(CUR=='#b0'&&typeof startView==='function')startView();return}
  if(EDT)rundeTeilen();
+ if(typeof termineLaden==='function'){termineLaden();if(datumVorbelegen())draft()}
  const W=V(),C=calc(W),L=HIST[0],hd=k=>STEP!=k?' hidden':'';
  $('#edit').innerHTML=`<section data-st="vor"${hd('vor')}><p class="mu lead">Letzter gespeicherter Spieltag: ${L?dd(L.date):'–'}.</p>`
  +(typeof umfHtml==='function'?umfHtml():'')+chips()+stepNav('vor')+'</section>'

@@ -26,6 +26,21 @@ async function termineLaden(){
   TERMINE_LAD=false;
  }
  if(typeof CUR!=='undefined'&&CUR=='#b0'&&typeof startView==='function')startView();
+ // Eingabe: Spieltag-Datum mit dem nächsten Termin vorbelegen, sobald die Termine da sind.
+ if(typeof LOADED!=='undefined'&&LOADED&&datumVorbelegen()){const e=$('#dat');if(e)e.value=S.date;if(typeof blatt==='function')blatt();draft()}
+}
+
+// Eingabe (Vorbereitung): Spieltag-Datum = Datum des nächsten Abends (erster Termin nach dem letzten gespeicherten Spieltag).
+// Ein von Hand gewähltes Datum bleibt stehen; ein leeres, veraltetes (nicht nach dem letzten Spieltag) oder früher
+// automatisch gesetztes Datum (S.datAuto) wird übernommen. Gibt true zurück, wenn sich S.date geändert hat.
+function datumVorbelegen(){
+ if(typeof EDT==='undefined'||!EDT||!TERMINE_ROH.length||!S||!S.rows)return false;
+ const L=HIST[0],n=TERMINE_ROH.find(e=>e.datum&&(!L||e.datum>L.date));
+ if(!n)return false;
+ const veraltet=!S.date||(L&&S.date<=L.date);
+ if(!veraltet&&S.date!==S.datAuto)return false; // von Hand gewählt
+ if(S.date===n.datum&&S.datAuto===n.datum)return false;
+ S.date=n.datum;S.datAuto=n.datum;return true;
 }
 
 // Hinweistext, falls keine Termine angezeigt werden können (Laden, Fehler, leer). Sonst null.
