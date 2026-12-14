@@ -538,33 +538,6 @@ function aus(){
  const eSec=`<h2 id="a-ein">Einzelergebnisse</h2>${eCtl}${T(['Name','Abende',...'defghij'.split('').map(k=>COLS.find(c=>c[0]==k)[1])],E.map(x=>`<tr><td>${x.n}</td><td>${x.a}</td>${'defghij'.split('').map(k=>{const v=MODE=='avg'?x[k]/x.a:x[k];return`<td>${k=='j'?eu(v):MODE=='avg'?fx(v):iv(v)}</td>`}).join('')}</tr>`))}`;
  $('#aus').innerHTML=aTop+`${kSec}${eSec}${aSec}${vSec}${jSec}`;sortTables();compact('a-anw',[1,4]);compact('a-jahr',[3,4]);sub()}
 $('#aus').addEventListener('change',e=>{const t=e.target;if(t.id=='yr')YR=t.value;if(t.id=='md')MODE=t.value;if(t.dataset.s)ST[t.dataset.s]=t.value;aus()});
-// Auswertung und Dortmunder: Spalten per Klick auf die Überschrift sortieren (beste/größte Werte zuerst, Rang: 1 zuerst).
-// Summenzeilen (tr.sum, z. B. „Alle Beteiligten“) werden nicht mitsortiert und bleiben am Tabellenende.
-const SRT={};
-const sortVal=(c,rank)=>{const t=(c?c.textContent:'').trim();if(!t)return{e:1};
- if(rank){const m=t.match(/^(\d+)\./);if(m)return{n:+m[1]}}
- const d=t.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);if(d)return{n:+(d[3]+d[2]+d[1])};
- const u=t.replace(/[€%\s ]/g,'').replace(/^[×x]/,'');
- if(/^-?\d[\d.]*(,\d+)?$/.test(u)||/^-?\d+(\.\d+)?$/.test(u)&&!/\./.test(u))return{n:parseFloat(u.replace(/\./g,'').replace(',','.'))};
- return{s:t.replace(/^\d+\.\s*/,'').toLowerCase()}};
-function sortTables(){
- document.querySelectorAll('#aus table,#dort table').forEach(tb=>{
-  let el=tb.closest('.w'),id='';while(el&&!id){el=el.previousElementSibling;if(el&&el.tagName=='H2')id=el.id}
-  const ths=[...tb.rows[0].cells];
-  ths.forEach((th,j)=>{
-   if(!th.textContent.trim())return;
-   th.tabIndex=0;th.setAttribute('role','button');th.classList.add('srt');
-   th.setAttribute('aria-sort',SRT[id]===j?'descending':'none');
-   const go=()=>{SRT[id]=j;sortTables()};
-   th.onclick=go;th.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();go()}}});
-  const j=SRT[id];if(j==null||j>=ths.length)return;
-  const rank=/^Rang/.test(ths[j].textContent.trim()),all=[...tb.rows].slice(1),body=all.filter(r=>!r.classList.contains('sum')),sums=all.filter(r=>r.classList.contains('sum'));
-  const key=body.map((r,i)=>({r,i,v:sortVal(r.cells[j],rank)}));
-  key.sort((x,y)=>{if(x.v.e||y.v.e)return(x.v.e||0)-(y.v.e||0)||x.i-y.i;
-   if(x.v.n!=null&&y.v.n!=null)return(rank?x.v.n-y.v.n:y.v.n-x.v.n)||x.i-y.i;  // Rang: 1 zuerst, sonst größter Wert zuerst
-   if(x.v.n!=null)return-1;if(y.v.n!=null)return 1;
-   return y.v.s.localeCompare(x.v.s,'de')||x.i-y.i});
-  key.forEach(k=>tb.tBodies[0].appendChild(k.r));sums.forEach(r=>tb.tBodies[0].appendChild(r))})}
 // Erster Dortmunder-Eintrag eines Namens: „7/2002“ = Abend 7 im Jahr 2002 (Excel-Daten ohne Monat); ab 2026 Monat/Jahr.
 function dtSince(n){
  const k=dtName(n),l=dtData().filter(r=>r.n===k).sort((x,y)=>x.y-y.y||x.e-y.e)[0];
@@ -575,7 +548,7 @@ function members(){
  $('#mem').innerHTML=`<h2 id="m-liste">Mitgliederliste (${MEM.liste.length+(MEM.weitere||[]).length} Mitglieder, ${MEM.gaeste.length} Gäste)</h2><div class="w"><table class="stack mt"><tr class="hd"><th>Name</th><th>Typ</th><th>Mitglied seit</th><th>davon ${JY}</th><th>zuletzt dabei</th><th>Funktion im Club</th></tr>${rows.map(r=>`<tr><td>${esc(r.n)}${r.t=='Gast'?' <span class="tag">Gast</span>':''}</td><td data-l="Typ">${r.t}</td><td data-l="Mitglied seit">${r.s||'–'}</td><td data-l="davon ${JY}">${r.y}</td><td data-l="zuletzt dabei">${dd(r.l)||'–'}</td><td data-l="Funktion im Club">${r.t=='Gast'?'–':OWN?`<input type="text" data-fn="${esc(r.n)}" value="${esc((MEM.funktion||{})[r.n]||'')}" maxlength="60" placeholder="–" aria-label="Funktion im Club von ${esc(r.n)}">`:(esc((MEM.funktion||{})[r.n]||'')||'–')}</td></tr>`).join('')}</table></div>${OWN?'<p class="mu" id="fn-rm" aria-live="polite"></p>':''}`
  +(OWN?`<div class="gadd" id="m-neu"><label for="nm">Neues Mitglied</label><div class="row"><input type="text" id="nm" placeholder="Name" autocomplete="off" enterkeyhint="done"><button class="pri" id="add">${icon('plus')}Hinzufügen</button></div><p class="mu" id="mm" aria-live="polite"></p></div>`:'')+(OWN?reihe()+'<div id="pin"></div><div id="frg"></div>':'')+`<h2 id="m-satzung">Satzung</h2><div class="pdfw"><iframe src="dokumente/satzung.pdf#view=FitH" title="Satzung (PDF)" loading="lazy"></iframe></div><p class="mu">Wird das PDF nicht angezeigt? <a href="dokumente/satzung.pdf" target="_blank" rel="noopener">PDF in neuem Tab öffnen</a></p>`;
  if(OWN){$('#add').onclick=()=>busy($('#add'),addMember());$('#nm').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();$('#add').click()}};if(typeof pinLoad==='function')pinLoad().then(sub);if(typeof frgLoad==='function')frgLoad().then(sub)}sub()}
-const reihe=()=>`<h2 id="m-reihe">Reihenfolge der Liste</h2><div class="w"><table><tr><th>Name</th><th>Verschieben</th></tr>${MEM.liste.map((n,i)=>`<tr><td>${i+1}. ${esc(n)}</td><td class="mvc"><button type="button" class="mv" data-mv="${i}" data-dir="-1" aria-label="${esc(n)} nach oben"${i?'':' disabled'}>${icon('up')}</button><button type="button" class="mv" data-mv="${i}" data-dir="1" aria-label="${esc(n)} nach unten"${i<MEM.liste.length-1?'':' disabled'}>${icon('down')}</button></td></tr>`).join('')}</table></div><p class="mu" id="m-rm" aria-live="polite"></p>`;
+const reihe=()=>`<h2 id="m-reihe">Reihenfolge der Liste</h2><div class="w"><table data-nosort><tr><th>Name</th><th>Verschieben</th></tr>${MEM.liste.map((n,i)=>`<tr><td>${i+1}. ${esc(n)}</td><td class="mvc"><button type="button" class="mv" data-mv="${i}" data-dir="-1" aria-label="${esc(n)} nach oben"${i?'':' disabled'}>${icon('up')}</button><button type="button" class="mv" data-mv="${i}" data-dir="1" aria-label="${esc(n)} nach unten"${i<MEM.liste.length-1?'':' disabled'}>${icon('down')}</button></td></tr>`).join('')}</table></div><p class="mu" id="m-rm" aria-live="polite"></p>`;
 let MVB=false;
 $('#mem').addEventListener('click',async e=>{
  const b=e.target.closest('[data-mv]');if(!b||!OWN||!db||MVB)return;

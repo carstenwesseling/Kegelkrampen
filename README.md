@@ -12,7 +12,7 @@ Webseite zur Verwaltung der Kegelabende: Eingabe der Anwesenden und Ergebnisse, 
 ├── css/
 │   └── style.css       Layout, Farben, Tabellen, Diagramme, Bildansicht
 ├── js/
-│   ├── ui.js           Bedienelemente: Icons, Toasts, Bestätigungsdialog, Plus/Minus-Felder, Kompaktansicht von Tabellen
+│   ├── ui.js           Bedienelemente: Icons, Toasts, Bestätigungsdialog, Plus/Minus-Felder, Kompaktansicht und Sortierung von Tabellen
 │   ├── app.js          Eingabe, Berechnung, Historie, Auswertung, Mitglieder, Startseite
 │   ├── dortmunder.js   Hauptseite „Dortmunder“ (Auswertung aller Ergebnisse)
 │   ├── dortmunder-historie-data.js  Dortmunder 2000–2025 aus Excel

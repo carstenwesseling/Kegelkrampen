@@ -1,5 +1,5 @@
 // Gemeinsame Bedienelemente: Icons, Toasts, Bestätigungsdialog, Ladezustand für Knöpfe,
-// Plus/Minus-Knöpfe für Zählfelder, Kompaktansicht breiter Tabellen und Scroll-Hinweise.
+// Plus/Minus-Knöpfe für Zählfelder, Kompaktansicht breiter Tabellen, Scroll-Hinweise und sortierbare Tabellen.
 // Wird vor app.js geladen; nutzt nur das DOM aus index.html.
 const icon=(n,c='')=>`<svg class="ic${c?' '+c:''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
@@ -69,3 +69,66 @@ function shadow(w){const m=w.scrollWidth-w.clientWidth;w.classList.toggle('sl',w
 function shadows(){document.querySelectorAll('.w').forEach(shadow)}
 document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('w'))shadow(t)},true);
 addEventListener('resize',()=>shadows());
+
+// Sortierbare Tabellen (alle Datentabellen der Seite, einheitlich):
+// Klick auf eine Spaltenüberschrift sortiert aufsteigend, der nächste Klick auf dieselbe Spalte absteigend, danach im Wechsel.
+// Eine andere Spalte beginnt wieder aufsteigend. Zahlen (auch „1.234,5“, „12,50 €“, „3.“) numerisch, Datumswerte chronologisch,
+// sonst Text mit localeCompare('de'). Leere Werte („“, „–“, in Zahlenspalten auch „x“) stehen immer am Ende. Felder (input/select) zählen mit ihrem Wert.
+// Die Überschrift bekommt einen <button> (Tastatur), aria-sort und ▲/▼. Preiszeile (tr.prow) bleibt oben, Summenzeilen (tr.sum) unten.
+// Neue Tabellen werden automatisch erkannt (MutationObserver); die gewählte Sortierung bleibt je Tabelle erhalten,
+// Schlüssel ist die id der Überschrift (h2) davor. Tabellen mit data-nosort (z. B. manuelle Reihenfolge) bleiben unverändert.
+// SRT[key] = {c: Spalte ab 0, d: 'ascending'|'descending'}
+const SRT={};
+const srtText=c=>{if(!c)return'';const f=c.querySelector('input,select,textarea');
+ if(f)return(f.tagName=='SELECT'?(f.selectedOptions[0]||{}).textContent||'':f.value||'').trim();
+ return c.textContent.replace(/\s+/g,' ').trim()};
+const srtNum=t=>{let u=t.replace(/[€%\s ]/g,'').replace(/^[×x]/,'').replace(/\.$/,'');
+ if(/^[-−]?\d{1,3}(\.\d{3})+(,\d+)?$/.test(u))u=u.replace(/\./g,'');   // 1.234,5 (Tausenderpunkte)
+ u=u.replace('−','-');
+ if(/^-?\d+(,\d+)?$/.test(u))return parseFloat(u.replace(',','.'));
+ if(/^-?\d*\.\d+$/.test(u))return parseFloat(u);
+ return null};
+const srtDate=t=>{let m=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);
+ if(m){const y=m[3].length==2?2000+ +m[3]:+m[3];return y*10000+ +m[2]*100+ +m[1]}
+ if((m=t.match(/^(\d{4})-(\d{2})-(\d{2})$/)))return+m[1]*10000+ +m[2]*100+ +m[3];
+ if((m=t.match(/^(\d{1,2})\/(\d{4})$/)))return+m[2]*10000+ +m[1]*100;   // „7/2002“ (Monat bzw. Abend/Jahr)
+ return null};
+const srtEmpty=t=>!t||/^[–—-]$/.test(t);
+function srtKey(tb){
+ let el=tb.closest('.w')||tb;while(el&&el.previousElementSibling){el=el.previousElementSibling;if(el.tagName=='H2')return el.id||el.textContent.trim()}
+ return'tbl:'+[...tb.rows[0].cells].map(c=>c.textContent.trim()).join('|')}
+function srtHead(tb){const r=tb.rows[0];return r&&r.cells.length&&[...r.cells].every(c=>c.tagName=='TH')?r:null}
+// Eine Tabelle nach SRT sortieren und die Kennzeichnung (aria-sort, ▲/▼) setzen.
+function srtApply(tb){
+ const hd=srtHead(tb);if(!hd)return;const key=tb.dataset.sk,s=SRT[key],ths=[...hd.cells];
+ ths.forEach((th,j)=>{if(th.querySelector('.sbh'))th.setAttribute('aria-sort',s&&s.c===j?s.d:'none')});
+ if(!s||s.c>=ths.length||!ths[s.c].querySelector('.sbh'))return;
+ const rows=[...tb.rows].filter(r=>r!==hd),top=rows.filter(r=>r.classList.contains('prow')),bot=rows.filter(r=>r.classList.contains('sum')),
+  body=rows.filter(r=>!top.includes(r)&&!bot.includes(r));
+ if(body.length<2)return;
+ const it=body.map((r,i)=>{const t=srtText(r.cells[s.c]);return{r,i,t,e:srtEmpty(t)}});
+ // „x“ steht in Zahlenspalten für „nicht dabei“ und zählt dort wie ein leerer Wert.
+ const ph=x=>/^[x×]$/i.test(x.t),full=it.filter(x=>!x.e&&!ph(x)),
+  typ=full.length&&full.every(x=>srtNum(x.t)!=null)?'n':full.length&&full.every(x=>srtDate(x.t)!=null)?'d':'s';
+ if(typ!='s')it.forEach(x=>{if(ph(x))x.e=true});
+ it.forEach(x=>{if(!x.e)x.v=typ=='n'?srtNum(x.t):typ=='d'?srtDate(x.t):x.t});
+ const dir=s.d=='descending'?-1:1;
+ it.sort((a,b)=>{if(a.e||b.e)return(a.e-b.e)||a.i-b.i;   // leere Werte immer ans Ende
+  const c=typ=='s'?a.v.localeCompare(b.v,'de',{numeric:true,sensitivity:'base'}):a.v-b.v;return c*dir||a.i-b.i});
+ const p=hd.parentNode;[...top,...it.map(x=>x.r),...bot].forEach(r=>p.appendChild(r))}
+// Überschriften einer Tabelle mit Sortierknöpfen versehen (einmal je Tabelle) und gespeicherte Sortierung anwenden.
+function srtInit(tb){
+ tb.dataset.st='1';if(tb.hasAttribute('data-nosort'))return;
+ const hd=srtHead(tb);if(!hd)return;tb.dataset.sk=srtKey(tb);
+ [...hd.cells].forEach((th,j)=>{
+  if(!th.textContent.trim()||th.colSpan>1||th.querySelector('button,input,select'))return;
+  const b=document.createElement('button');b.type='button';b.className='sbh';b.dataset.sc=j;
+  while(th.firstChild)b.appendChild(th.firstChild);th.appendChild(b);th.classList.add('srt')});
+ srtApply(tb)}
+// Alle noch nicht vorbereiteten Tabellen vorbereiten. Bleibt als globale Funktion für bestehende Aufrufe erhalten.
+function sortTables(){document.querySelectorAll('table:not([data-st])').forEach(srtInit)}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button.sbh');if(!b)return;const tb=b.closest('table'),j=+b.dataset.sc,k=tb.dataset.sk,s=SRT[k];
+ SRT[k]={c:j,d:s&&s.c===j&&s.d=='ascending'?'descending':'ascending'};srtApply(tb)});
+new MutationObserver(sortTables).observe(document.documentElement,{childList:true,subtree:true});
+if(document.readyState!='loading')sortTables();else document.addEventListener('DOMContentLoaded',sortTables);
