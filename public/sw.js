@@ -1,9 +1,9 @@
 // Service Worker Kegelkrampen: Seite auch ohne Netz starten (Kegelbahn, Funkloch).
 // Eigene Dateien: erst Netz (immer aktuell), bei Funkloch der Zwischenspeicher.
-// Firebase-Bibliotheken und Schriften (feste Versionen): erst Zwischenspeicher.
+// Firebase-Bibliotheken (feste Versionen): erst Zwischenspeicher. Schriften liegen auf dem eigenen Server.
 // Datenbank, Anmeldung und Fotos (Firestore, Auth, Storage) laufen nicht hierüber –
 // deren Offline-Speicher übernimmt Firestore selbst (enablePersistence in js/backend.js).
-const CACHE = 'kk-v1';
+const CACHE = 'kk-v3';
 const NET_TIMEOUT = 4000; // so lange auf das Netz warten, dann den Zwischenspeicher nehmen
 
 self.addEventListener('install', e => {
@@ -55,11 +55,14 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (req.mode === 'navigate' && url.origin === location.origin) return e.respondWith(netFirst(req, 'index.html'));
+  // Eigene Seiten (Impressum, Datenschutz) unter ihrem Namen ablegen, die App unter index.html.
+  if (req.mode === 'navigate' && url.origin === location.origin) {
+    const app = /\/(index\.html)?$/.test(url.pathname);
+    return e.respondWith(netFirst(req, app ? 'index.html' : url.pathname));
+  }
   if (url.origin === location.origin) {
     if (url.pathname.endsWith('/sw.js')) return;
     return e.respondWith(netFirst(req));
   }
   if (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) return e.respondWith(cacheFirst(req));
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') return e.respondWith(cacheFirst(req));
 });

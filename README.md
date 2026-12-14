@@ -7,6 +7,8 @@ Webseite zur Verwaltung der Kegelabende: Eingabe der Anwesenden und Ergebnisse, 
 ```
 .
 ├── index.html          Einstieg: Markup der Seite, bindet CSS und JS ein
+├── impressum.html      Impressum (eigene Seite, Platzhalter gelb markiert)
+├── datenschutz.html    Datenschutzerklärung (bei neuen Diensten oder Daten anpassen)
 ├── css/
 │   └── style.css       Layout, Farben, Tabellen, Diagramme, Bildansicht
 ├── js/
