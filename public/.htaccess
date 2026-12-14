@@ -9,8 +9,8 @@
   <FilesMatch "\.js$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  # Von Vite gebaute Styles tragen den Inhalts-Hash im Dateinamen (assets/index-….css): lange cachen.
-  <FilesMatch "^index-.*\.css$">
+  # Von Vite gebaute Styles tragen den Inhalts-Hash im Dateinamen (assets/style-….css): lange cachen.
+  <FilesMatch "^[a-z]+-[A-Za-z0-9_-]{8}\.css$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
   # Bilder und Dokumente: eine Woche.

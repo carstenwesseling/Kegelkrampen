@@ -8,7 +8,11 @@ import { resolve } from 'node:path';
 const STATIC_DIRS = ['js', 'img', 'dokumente'];
 
 export default {
-  build: { outDir: 'dist', emptyOutDir: true },
+  build: {
+    outDir: 'dist', emptyOutDir: true,
+    // Mehrere Seiten: neben der App auch Impressum und Datenschutzerklärung (eigene HTML-Dateien).
+    rollupOptions: { input: { main: resolve('index.html'), impressum: resolve('impressum.html'), datenschutz: resolve('datenschutz.html') } }
+  },
   plugins: [{
     // Cache-Busting: an jedes lokale <script src="js/…"> den Inhalts-Hash hängen (?v=…). Nach einem Deploy
     // laden Browser und CDN so die neue Fassung, statt eine alte aus dem Cache zu nehmen.

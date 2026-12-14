@@ -525,3 +525,20 @@ table.zw th:nth-child(-n+2),table.zw td:nth-child(-n+2){text-align:left}
 .dttip i{width:10px;height:10px;border-radius:50%;flex:none}
 .dttip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #blatt input::placeholder{color:var(--mu);opacity:.55;font-style:italic}
+
+/* ---------- Fußzeile und Rechtsseiten (Impressum, Datenschutz) ---------- */
+.foot{display:flex;flex-wrap:wrap;gap:4px 20px;padding-block:16px;font-size:14px;color:var(--mu)}
+.foot a{color:inherit;text-underline-offset:3px}
+.foot a:hover{color:var(--fg)}
+dialog .foot{padding-block:8px 0;margin:0}
+.legal-page{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.legal-page h1,.legal-page h2{font-family:inherit}
+.legal-back{margin-left:auto;color:#fff;font-weight:600;font-size:15px;text-decoration:none;padding:10px 14px;border-radius:999px}
+.legal-back:hover{background:#ffffff1f}
+.legal{max-width:820px;padding-block:24px}
+.legal h1{font-size:clamp(26px,4vw,36px);margin:16px 0 4px}
+.legal h2{font-size:20px;margin:28px 0 8px}
+.legal ul{padding-left:22px;max-width:78ch}
+.legal li{margin:4px 0}
+.legal a{color:var(--fg);text-underline-offset:3px}
+mark.ph{background:var(--warn-bg);color:var(--warn);padding:0 4px;border-radius:4px}

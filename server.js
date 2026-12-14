@@ -7,7 +7,7 @@ const path = require('path');
 const ROOT = __dirname;
 const PORT = process.env.PORT || 3000;
 // Nur diese Einträge sind öffentlich (kein Zugriff auf .git, docs, Regeln, server.js usw.).
-const PUBLIC = new Set(['index.html', 'css', 'js', 'img', 'dokumente']);
+const PUBLIC = new Set(['index.html', 'impressum.html', 'datenschutz.html', 'css', 'js', 'img', 'dokumente']);
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
