@@ -13,8 +13,8 @@
   <FilesMatch "^[a-z]+-[A-Za-z0-9_-]{8}\.css$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
-  # Bilder und Dokumente: eine Woche.
-  <FilesMatch "\.(jpg|jpeg|png|webp|svg|pdf)$">
+  # Bilder, Schriften und Dokumente: eine Woche.
+  <FilesMatch "\.(jpg|jpeg|png|webp|svg|pdf|woff2)$">
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>
 </IfModule>
