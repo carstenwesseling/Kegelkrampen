@@ -287,9 +287,15 @@ tr:last-child td{border-bottom:0}
 td.cv{font-weight:700}.neg{color:var(--neg)}
 tr.sum td{background:var(--sum);font-weight:700}
 .bar{display:inline-block;height:8px;background:var(--ink);border-radius:4px;vertical-align:middle}
-th.srt{cursor:pointer;user-select:none}
+/* Sortierbare Spalten: Knopf füllt die Überschrift, ▲/▼ (im rechten Innenabstand) zeigt die aktive Richtung (aria-sort am th) */
+th.srt{padding:0}
 th.srt:hover{background:#e3fd73}
-th.srt[aria-sort=descending]::after{content:" ▼";font-size:.8em}
+.sbh{all:unset;box-sizing:border-box;display:block;position:relative;width:100%;padding:10px 12px;cursor:pointer;text-align:inherit;font:inherit;color:inherit;letter-spacing:inherit;white-space:nowrap;user-select:none}
+.sbh:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+.sbh::after{position:absolute;right:1px;top:50%;transform:translateY(-50%);font-size:.75em;line-height:1}
+th[aria-sort=ascending] .sbh::after{content:"▲";content:"▲"/""}
+th[aria-sort=descending] .sbh::after{content:"▼";content:"▼"/""}
+@media (max-width:640px){.sbh{padding:8px 10px}}
 .tglw{display:flex;justify-content:flex-end;margin:0 0 8px}
 .tgl{min-height:44px;font-size:14px;padding:0 14px}
 @media (min-width:1024px){.tglw{display:none}}
